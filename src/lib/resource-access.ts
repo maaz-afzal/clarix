@@ -1,4 +1,3 @@
-import mongoose from "mongoose";
 import connectDB from "@/lib/db";
 import Task from "@/models/Task";
 import Project from "@/models/Project";

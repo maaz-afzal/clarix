@@ -1,5 +1,4 @@
 import TaskDetailView from "@/components/tasks/task-detail-view";
-import { getTaskById } from "@/lib/dal/task";
 import type { Metadata } from "next";
 import { getAuthorizedTaskTitle } from "@/lib/dal/metadata";
 

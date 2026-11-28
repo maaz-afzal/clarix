@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import { requireAuth, requireWorkspaceMember } from "@/lib/authorization";
 import { getWorkspacesByUser } from "@/lib/dal/workspace";
 import WorkspaceShell from "@/components/layout/workspaceShell";

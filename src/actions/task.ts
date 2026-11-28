@@ -20,7 +20,6 @@ import {
 } from "@/lib/validations/task";
 import mongoose from "mongoose";
 import { createNotification } from "@/lib/notifications";
-import { auth } from "@/lib/auth";
 import { safeAction } from "@/lib/errors";
 import {
   findProjectInWorkspace,

@@ -3,7 +3,6 @@ import Task from "@/models/Task";
 import Comment from "@/models/Comment";
 import Activity from "@/models/Activity";
 import Attachment from "@/models/Attachment";
-import mongoose from "mongoose";
 import { deleteFile } from "@/lib/cloudinary";
 
 export async function deleteTasksWithRelated(

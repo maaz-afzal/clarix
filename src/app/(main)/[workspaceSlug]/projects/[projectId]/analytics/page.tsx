@@ -55,7 +55,6 @@ export default async function AnalyticsPage({ params }: Props) {
     <div className="max-w-4xl space-y-6 p-6">
       <ProjectSummary
         workspaceSlug={workspaceSlug}
-        projectName={project.name}
         projectId={projectId}
         stats={summaryStats}
       />

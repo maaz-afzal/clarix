@@ -2,7 +2,6 @@ import connectDB from "@/lib/db";
 import Project from "@/models/Project";
 import Task from "@/models/Task";
 import Activity from "@/models/Activity";
-import User from "@/models/User";
 import mongoose from "mongoose";
 
 export interface DashboardStats {

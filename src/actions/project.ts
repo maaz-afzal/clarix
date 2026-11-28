@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import connectDB from "@/lib/db";
 import Project from "@/models/Project";
-import Task from "@/models/Task";
 import { verifyPermission } from "@/lib/authorization";
 import {
   createProjectSchema,

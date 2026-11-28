@@ -51,7 +51,6 @@ export default async function ListPage({ params, searchParams }: Props) {
       members={members}
       workspaceSlug={workspaceSlug}
       projectId={projectId}
-      currentUserId={user.id}
       canManage={canManage}
     />
   );

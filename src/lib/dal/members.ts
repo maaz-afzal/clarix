@@ -1,6 +1,5 @@
 import connectDB from "@/lib/db";
 import WorkspaceMember from "@/models/WorkspaceMember";
-import User from "@/models/User";
 import Invitation from "@/models/Invitation";
 import mongoose from "mongoose";
 

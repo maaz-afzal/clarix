@@ -6,7 +6,7 @@ import connectDB from "@/lib/db";
 import WorkspaceMember from "@/models/WorkspaceMember";
 import Invitation from "@/models/Invitation";
 import User from "@/models/User";
-import { verifyPermission, verifyWorkspaceMember } from "@/lib/authorization";
+import { verifyPermission } from "@/lib/authorization";
 import {
   inviteMemberSchema,
   updateMemberRoleSchema,

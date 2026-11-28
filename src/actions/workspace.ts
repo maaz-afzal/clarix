@@ -1,6 +1,5 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import connectDB from "@/lib/db";
 import Workspace from "@/models/Workspace";
@@ -22,7 +21,6 @@ import Comment from "@/models/Comment";
 import Attachment from "@/models/Attachment";
 import { Types } from "mongoose";
 import { safeAction } from "@/lib/errors";
-import { deleteTasksWithRelated } from "@/lib/cascade";
 
 interface CreateWorkspaceResult {
   success: boolean;
@@ -154,7 +152,7 @@ export async function deleteWorkspace(
   workspaceSlug: string,
 ): Promise<{ success: boolean; error?: string }> {
   return safeAction(async () => {
-    const { userId, membership } = await verifyPermission(
+    const { membership } = await verifyPermission(
       workspaceSlug,
       "workspace_delete",
     );

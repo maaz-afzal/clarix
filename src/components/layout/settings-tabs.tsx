@@ -5,10 +5,9 @@ import { usePathname } from "next/navigation";
 
 interface SettingsTabsProps {
   tabs: { label: string; href: string }[];
-  workspaceSlug: string;
 }
 
-export default function SettingsTabs({ tabs, workspaceSlug }: SettingsTabsProps) {
+export default function SettingsTabs({ tabs }: SettingsTabsProps) {
   const pathname = usePathname();
 
   return (

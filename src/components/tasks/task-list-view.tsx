@@ -36,7 +36,6 @@ interface TaskListViewProps {
   members: MemberWithUser[];
   workspaceSlug: string;
   projectId: string;
-  currentUserId: string;
   canManage: boolean;
 }
 
@@ -45,7 +44,6 @@ export default function TaskListView({
   members,
   workspaceSlug,
   projectId,
-  currentUserId,
   canManage,
 }: TaskListViewProps) {
   const router = useRouter();

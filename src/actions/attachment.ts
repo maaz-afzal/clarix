@@ -6,7 +6,6 @@ import Attachment from "@/models/Attachment";
 import { auth } from "@/lib/auth";
 import { verifyWorkspaceMember } from "@/lib/authorization";
 import { deleteFile } from "@/lib/cloudinary";
-import mongoose from "mongoose";
 import { safeAction } from "@/lib/errors";
 
 interface AttachmentResult {

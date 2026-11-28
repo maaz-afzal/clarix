@@ -35,7 +35,7 @@ export default async function SettingsLayout({ children, params }: Props) {
       </div>
 
       {/* Tabs */}
-      <SettingsTabs tabs={settingsTabs} workspaceSlug={workspaceSlug} />
+      <SettingsTabs tabs={settingsTabs} />
 
       {children}
     </div>

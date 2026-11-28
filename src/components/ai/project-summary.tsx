@@ -1,13 +1,12 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Sparkles, RefreshCw, X } from "lucide-react"
+import { Sparkles, X } from "lucide-react"
 import { useTextStream } from "@/hooks/use-text-stream"
 import { notify } from "@/lib/notify"
 
 interface ProjectSummaryProps {
   workspaceSlug: string
-  projectName: string
   projectId: string
   stats: {
     total: number
@@ -21,7 +20,6 @@ interface ProjectSummaryProps {
 
 export default function ProjectSummary({
   workspaceSlug,
-  projectName,
   projectId,
   stats,
 }: ProjectSummaryProps) {

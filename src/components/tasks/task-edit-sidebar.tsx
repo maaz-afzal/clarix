@@ -3,7 +3,7 @@
 import { useId, useState, useTransition } from "react";
 import toast from "react-hot-toast";
 import { updateTask } from "@/actions/task";
-import { updateTaskSchema, type UpdateTaskInput } from "@/lib/validations/task";
+import { type UpdateTaskInput } from "@/lib/validations/task";
 import type { TaskItem } from "@/lib/dal/task";
 import type { MemberWithUser } from "@/lib/dal/members";
 import PrioritySuggester from "@/components/ai/priority-suggester";

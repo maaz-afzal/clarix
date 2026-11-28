@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, usePathname } from "next/navigation";
-import { Search, X, Clock, Trash2, ArrowUpRight } from "lucide-react";
+import { Search, X, Clock, ArrowUpRight } from "lucide-react";
 import { useTransition, useState, useRef, useEffect } from "react";
 import { useDebouncedCallback } from "use-debounce";
 

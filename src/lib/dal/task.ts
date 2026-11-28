@@ -1,7 +1,6 @@
 import { cache } from "react";
 import connectDB from "@/lib/db";
 import Task from "@/models/Task";
-import User from "@/models/User";
 import mongoose from "mongoose";
 
 export interface TaskItem {

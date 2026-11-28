@@ -22,11 +22,7 @@ interface FileUploaderProps {
   }) => void;
 }
 
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
+
 
 export default function FileUploader({
   workspaceSlug,
@@ -67,7 +63,7 @@ export default function FileUploader({
 
       onUploaded(data.attachment);
       toast.success("File uploaded successfully");
-    } catch (error) {
+    } catch {
       toast.error("Failed to upload file");
     } finally {
       setIsUploading(false);

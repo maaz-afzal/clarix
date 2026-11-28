@@ -1,9 +1,8 @@
-import { requireWorkspaceMember, hasPermission } from "@/lib/authorization";
+import { requireWorkspaceMember } from "@/lib/authorization";
 import { getProjectById } from "@/lib/dal/project";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { KanbanSquare, List, BarChart3 } from "lucide-react";
-import type { MemberRole } from "@/lib/authorization";
+import { KanbanSquare } from "lucide-react";
 import type { Metadata } from "next";
 import { getAuthorizedProjectName } from "@/lib/dal/metadata";
 
