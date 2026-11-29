@@ -67,7 +67,6 @@ export default function SearchInput({
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setValue(defaultValue);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setType(defaultType);
   }, [defaultValue, defaultType]);
 

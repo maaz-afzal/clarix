@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { File, Image, Trash2, ExternalLink } from "lucide-react";
+import { File, Trash2, ExternalLink } from "lucide-react";
 import NextImage from "next/image";
 import toast from "react-hot-toast";
 import { formatRelativeTime } from "@/lib/utils";
@@ -18,8 +18,6 @@ interface AttachmentsSectionProps {
   workspaceSlug: string;
   taskId: string;
   projectId: string;
-  currentUserId: string;
-  currentUserRole: string;
 }
 
 function formatFileSize(bytes: number): string {
@@ -33,8 +31,6 @@ export default function AttachmentsSection({
   workspaceSlug,
   taskId,
   projectId,
-  currentUserId,
-  currentUserRole,
 }: AttachmentsSectionProps) {
   const [attachments, setAttachments] = useState(initialAttachments);
   const [isPending, startTransition] = useTransition();

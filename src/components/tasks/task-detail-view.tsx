@@ -104,8 +104,6 @@ export default async function TaskDetailView({
               workspaceSlug={workspaceSlug}
               projectId={projectId}
               workspaceId={membership.workspaceId}
-              user={currentUser}
-              role={membership.role}
             />
           </Suspense>
         </aside>

@@ -3,17 +3,11 @@
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Sparkles } from "lucide-react";
 import toast from "react-hot-toast";
 import { createTaskSchema, type CreateTaskInput } from "@/lib/validations/task";
 import { createTask } from "@/actions/task";
 import AIDescriptionButton from "../ai/ai-description-button";
 import PrioritySuggester from "@/components/ai/priority-suggester";
-
-interface Member {
-  userId: string;
-  user: { name: string; image?: string };
-}
 
 interface CreateTaskFormProps {
   workspaceSlug: string;

@@ -27,7 +27,7 @@ export default async function ListPage({ params, searchParams }: Props) {
   const { workspaceSlug, projectId } = await params;
   const filters = await searchParams;
 
-  const { user, membership } = await requireWorkspaceMember(workspaceSlug);
+  const { membership } = await requireWorkspaceMember(workspaceSlug);
   const project = await getProjectById(projectId);
 
   if (!project || project.workspaceId !== membership.workspaceId) {

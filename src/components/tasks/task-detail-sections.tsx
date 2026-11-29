@@ -17,7 +17,6 @@ interface CommonProps {
 export async function TaskComments({
   task,
   workspaceSlug,
-  projectId,
   user,
   role,
 }: CommonProps & {
@@ -56,12 +55,8 @@ export async function TaskSidebarPanels({
   workspaceSlug,
   projectId,
   workspaceId,
-  user,
-  role,
 }: CommonProps & {
   workspaceId: string;
-  user: { id: string };
-  role: string;
 }) {
   const [members, attachments] = await Promise.all([
     getWorkspaceMembers(workspaceId),
@@ -80,8 +75,6 @@ export async function TaskSidebarPanels({
           workspaceSlug={workspaceSlug}
           taskId={task._id}
           projectId={projectId}
-          currentUserId={user.id}
-          currentUserRole={role}
         />
       </div>
     </>
