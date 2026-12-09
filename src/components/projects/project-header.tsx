@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { KanbanSquare, List, BarChart3 } from "lucide-react";
+import { KanbanSquare, List, CalendarDays, BarChart3 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface ProjectHeaderProps {
@@ -19,6 +19,7 @@ interface ProjectHeaderProps {
 const VIEWS = [
   { label: "Board", path: "board", icon: KanbanSquare },
   { label: "List", path: "list", icon: List },
+  { label: "Calendar", path: "calendar", icon: CalendarDays },
   { label: "Analytics", path: "analytics", icon: BarChart3 },
 ];
 
@@ -32,7 +33,6 @@ export default function ProjectHeader({
 
   return (
     <div className="border-b bg-background">
-      {/* Project info */}
       <div className="px-6 pt-4 pb-0 flex items-center gap-3">
         <div
           className="w-5 h-5 rounded shrink-0"
@@ -41,7 +41,6 @@ export default function ProjectHeader({
         <h1 className="text-lg font-bold truncate">{project.name}</h1>
       </div>
 
-      {/* View tabs */}
       <div className="flex px-6 mt-3">
         {VIEWS.map((view) => {
           const href = `${baseUrl}/${view.path}`;
