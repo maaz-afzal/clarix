@@ -185,3 +185,69 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* react-big-calendar (Calendar view) ko app ke theme tokens ke sath match
+   karne ke liye - light/dark dono mein kaam karta hai kyunke in CSS vars ko
+   use kar rahe hain jo .dark class ke sath already badalte hain. */
+.rbc-calendar {
+  color: var(--foreground);
+}
+
+.rbc-toolbar button {
+  color: var(--foreground);
+  border-color: var(--border);
+  background: var(--background);
+  border-radius: var(--radius-sm);
+}
+
+.rbc-toolbar button:hover {
+  background: var(--muted);
+}
+
+.rbc-toolbar button.rbc-active,
+.rbc-toolbar button.rbc-active:hover {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
+}
+
+.rbc-toolbar-label {
+  font-weight: 600;
+}
+
+.rbc-header,
+.rbc-month-row + .rbc-month-row,
+.rbc-day-bg + .rbc-day-bg,
+.rbc-month-view,
+.rbc-agenda-view table.rbc-agenda-table,
+.rbc-agenda-view table.rbc-agenda-table thead > tr > th,
+.rbc-agenda-view table.rbc-agenda-table tbody > tr > td {
+  border-color: var(--border);
+}
+
+.rbc-off-range-bg {
+  background: var(--muted);
+}
+
+.rbc-off-range {
+  color: var(--muted-foreground);
+}
+
+.rbc-today {
+  background: color-mix(in oklch, var(--primary), transparent 92%);
+}
+
+.rbc-event {
+  border: none;
+  border-radius: calc(var(--radius) * 0.4);
+  padding: 2px 6px;
+}
+
+.rbc-event-label {
+  display: none;
+}
+
+.rbc-show-more {
+  background: transparent;
+  color: var(--primary);
+}
