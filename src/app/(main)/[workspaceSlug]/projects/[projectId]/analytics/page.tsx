@@ -5,6 +5,7 @@ import { getProjectAnalytics } from "@/lib/dal/analytics";
 import { notFound } from "next/navigation";
 import ProjectSummary from "@/components/ai/project-summary";
 import AnalyticsCharts from "@/components/analytics/analytics-charts";
+import ExportButtons from "@/components/analytics/export-buttons";
 import EmptyState from "@/components/shared/empty-state";
 import type { Metadata } from "next";
 import { getAuthorizedProjectName } from "@/lib/dal/metadata";
@@ -53,6 +54,11 @@ export default async function AnalyticsPage({ params }: Props) {
 
   return (
     <div className="max-w-4xl space-y-6 p-6">
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-lg font-semibold">Analytics</h1>
+        <ExportButtons workspaceSlug={workspaceSlug} projectId={projectId} />
+      </div>
+
       <ProjectSummary
         workspaceSlug={workspaceSlug}
         projectId={projectId}
