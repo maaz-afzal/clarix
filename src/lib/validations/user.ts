@@ -9,3 +9,11 @@ export const updateProfileSchema = z.object({
 });
 
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+
+export const updateEmailNotificationsSchema = z.object({
+  enabled: z.boolean(),
+});
+
+export type UpdateEmailNotificationsInput = z.infer<
+  typeof updateEmailNotificationsSchema
+>;
