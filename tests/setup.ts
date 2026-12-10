@@ -2,7 +2,6 @@ import { beforeEach, inject, vi } from "vitest";
 
 const uri = inject("mongoUri");
 
-// Safety: tests collections khaali kar dete hain, kabhi asli database par nahi chalne chahiye
 const dbName = new URL(uri).pathname.replace("/", "");
 if (!dbName.includes("test")) {
   throw new Error(`Refusing to run tests against database "${dbName}"`);
@@ -10,6 +9,7 @@ if (!dbName.includes("test")) {
 
 process.env.MONGODB_URI = uri;
 process.env.AUTH_SECRET = "test-secret";
+process.env.GOOGLE_GENERATIVE_AI_API_KEY = "test-google-ai-key";
 
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
@@ -23,13 +23,11 @@ vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
   },
-  // Sirf Next ke apne control-flow errors dobara fenko
   unstable_rethrow: (error: unknown) => {
     if (error instanceof Error && error.message.startsWith("NEXT_")) throw error;
   },
 }));
 
-// Server Components ke bahar React.cache ki zaroorat nahi: seedha function chalao
 vi.mock("react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react")>()),
   cache: <T>(fn: T) => fn,
