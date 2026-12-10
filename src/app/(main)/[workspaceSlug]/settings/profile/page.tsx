@@ -1,6 +1,9 @@
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import connectDB from "@/lib/db";
+import User from "@/models/User";
 import ProfileForm from "@/components/settings/profile-form";
+import EmailNotificationsToggle from "@/components/settings/email-notifications-toggle";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Profile Settings" };
@@ -12,6 +15,11 @@ export default async function ProfilePage() {
     redirect("/login");
   }
 
+  await connectDB();
+  const dbUser = await User.findById(session.user.id)
+    .select("emailNotifications")
+    .lean();
+
   const user = {
     name: session.user.name ?? "",
     email: session.user.email ?? "",
@@ -19,7 +27,7 @@ export default async function ProfilePage() {
   };
 
   return (
-    <div className="p-6 max-w-lg">
+    <div className="p-6 max-w-lg space-y-6">
       <div className="mb-6">
         <h1 className="text-2xl font-bold tracking-tight">Profile Settings</h1>
         <p className="text-muted-foreground text-sm mt-1">
@@ -30,6 +38,10 @@ export default async function ProfilePage() {
       <div className="border rounded-xl p-6 bg-card">
         <ProfileForm user={user} />
       </div>
+
+      <EmailNotificationsToggle
+        initialEnabled={dbUser?.emailNotifications !== false}
+      />
     </div>
   );
 }
