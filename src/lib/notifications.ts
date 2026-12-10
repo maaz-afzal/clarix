@@ -1,6 +1,10 @@
+import { after } from "next/server";
 import connectDB from "@/lib/db";
 import Notification from "@/models/Notification";
+import User from "@/models/User";
 import mongoose from "mongoose";
+import { sendNotificationEmail } from "@/lib/email";
+import { siteConfig } from "@/lib/site";
 
 interface CreateNotificationInput {
   userId: string;
@@ -9,6 +13,14 @@ interface CreateNotificationInput {
   message: string;
   link?: string;
 }
+
+const EMAIL_HEADINGS: Record<CreateNotificationInput["type"], string> = {
+  assignment: "You've been assigned a task",
+  comment: "New comment on your task",
+  invitation: "You've been invited to a workspace",
+  mention: "You were mentioned",
+  due_date: "Task due date reminder",
+};
 
 export async function createNotification(
   input: CreateNotificationInput,
@@ -24,5 +36,33 @@ export async function createNotification(
     });
   } catch (error) {
     console.error("Notification create error:", error);
+    return;
+  }
+
+  scheduleNotificationEmail(input);
+}
+
+function scheduleNotificationEmail(input: CreateNotificationInput): void {
+  try {
+    after(async () => {
+      try {
+        const user = await User.findById(input.userId)
+          .select("email emailNotifications")
+          .lean();
+
+        if (!user || user.emailNotifications === false) return;
+
+        await sendNotificationEmail({
+          to: user.email,
+          heading: EMAIL_HEADINGS[input.type],
+          message: input.message,
+          link: input.link ? `${siteConfig.url}${input.link}` : undefined,
+        });
+      } catch (error) {
+        console.error("Notification email error:", error);
+      }
+    });
+  } catch (error) {
+    console.error("Could not schedule notification email:", error);
   }
 }
