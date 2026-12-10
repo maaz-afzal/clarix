@@ -7,6 +7,8 @@ import User from "@/models/User";
 import {
   updateProfileSchema,
   type UpdateProfileInput,
+  updateEmailNotificationsSchema,
+  type UpdateEmailNotificationsInput,
 } from "@/lib/validations/user";
 import { safeAction } from "@/lib/errors";
 
@@ -40,6 +42,35 @@ export async function updateProfile(
     } catch (error) {
       console.error("Profile update error:", error);
       return { success: false, error: "Failed to update profile" };
+    }
+  });
+}
+
+export async function updateEmailNotificationPreference(
+  input: UpdateEmailNotificationsInput,
+): Promise<UserActionResult> {
+  return safeAction(async () => {
+    const session = await auth();
+    if (!session?.user?.id) throw new Error("UNAUTHENTICATED");
+
+    const result = updateEmailNotificationsSchema.safeParse(input);
+    if (!result.success) {
+      return { success: false, error: result.error.issues[0].message };
+    }
+
+    try {
+      await connectDB();
+
+      await User.findByIdAndUpdate(session.user.id, {
+        emailNotifications: result.data.enabled,
+      });
+
+      revalidatePath("/");
+
+      return { success: true };
+    } catch (error) {
+      console.error("Email notification preference update error:", error);
+      return { success: false, error: "Failed to update preference" };
     }
   });
 }
