@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import Sidebar from "@/components/layout/Sidebar";
 import CommandPalette from "@/components/search/command-palette";
 import { Menu, Search } from "lucide-react";
+import { getPusherClient } from "@/lib/pusher-client";
 
 type Workspace = {
   _id: string;
@@ -17,6 +18,7 @@ type Props = {
   children: React.ReactNode;
   workspaceSlug: string;
   workspaceName: string;
+  userId: string;
   user: {
     name: string;
     email: string;
@@ -35,14 +37,41 @@ export default function WorkspaceShell({
   children,
   workspaceSlug,
   workspaceName,
+  userId,
   user,
   workspaces,
   navProjects,
-  unreadCount,
+  unreadCount: initialUnreadCount,
 }: Props) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(initialUnreadCount);
+  const [prevInitialUnreadCount, setPrevInitialUnreadCount] = useState(
+    initialUnreadCount,
+  );
+
+  if (initialUnreadCount !== prevInitialUnreadCount) {
+    setPrevInitialUnreadCount(initialUnreadCount);
+    setUnreadCount(initialUnreadCount);
+  }
+
+  useEffect(() => {
+    const pusher = getPusherClient();
+    if (!pusher) return;
+
+    const channelName = `private-user-${userId}`;
+    const channel = pusher.subscribe(channelName);
+
+    channel.bind("notification-created", () => {
+      setUnreadCount((count) => count + 1);
+    });
+
+    return () => {
+      channel.unbind("notification-created");
+      pusher.unsubscribe(channelName);
+    };
+  }, [userId]);
 
   const closeMobileMenu = () => setMobileOpen(false);
 

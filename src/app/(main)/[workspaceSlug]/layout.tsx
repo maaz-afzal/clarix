@@ -34,6 +34,7 @@ export default async function WorkspaceLayout({ children, params }: Props) {
     <WorkspaceShell
       workspaceSlug={workspaceSlug}
       workspaceName={membership.workspaceName}
+      userId={user.id}
       user={userData}
       workspaces={workspaces}
       navProjects={navProjects}
