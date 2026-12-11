@@ -4,6 +4,7 @@ import Notification from "@/models/Notification";
 import User from "@/models/User";
 import mongoose from "mongoose";
 import { sendNotificationEmail } from "@/lib/email";
+import { broadcastNewNotification } from "@/lib/pusher";
 import { siteConfig } from "@/lib/site";
 
 interface CreateNotificationInput {
@@ -40,6 +41,7 @@ export async function createNotification(
   }
 
   scheduleNotificationEmail(input);
+  scheduleNotificationBroadcast(input.userId);
 }
 
 function scheduleNotificationEmail(input: CreateNotificationInput): void {
@@ -64,5 +66,14 @@ function scheduleNotificationEmail(input: CreateNotificationInput): void {
     });
   } catch (error) {
     console.error("Could not schedule notification email:", error);
+  }
+}
+
+
+function scheduleNotificationBroadcast(userId: string): void {
+  try {
+    after(() => broadcastNewNotification(userId));
+  } catch (error) {
+    console.error("Could not schedule notification broadcast:", error);
   }
 }
