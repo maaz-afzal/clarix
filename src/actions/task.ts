@@ -26,6 +26,7 @@ import {
   validateAssignee,
 } from "@/lib/resource-access";
 import { deleteTasksWithRelated } from "@/lib/cascade";
+import { scheduleProjectBroadcast } from "@/lib/pusher";
 
 interface TaskActionResult {
   success: boolean;
@@ -128,6 +129,7 @@ export async function createTask(
       );
 
       revalidateProject(workspaceSlug, projectId);
+      scheduleProjectBroadcast(projectId);
 
       return { success: true, taskId: task._id.toString() };
     } catch (error) {
@@ -219,6 +221,7 @@ export async function updateTask(
       }
 
       revalidateProject(workspaceSlug, task.projectId.toString());
+      scheduleProjectBroadcast(task.projectId.toString());
 
       return { success: true };
     } catch (error) {
@@ -250,6 +253,7 @@ export async function deleteTask(
         _id: task._id,
         workspaceId: task.workspaceId,
       });
+      scheduleProjectBroadcast(task.projectId.toString());
       return { success: true };
     } catch (error) {
       console.error("Task delete error:", error);
@@ -283,7 +287,7 @@ export async function updateTaskPositions(
         _id: { $in: cleaned.map((u) => u.taskId) },
         workspaceId: new mongoose.Types.ObjectId(membership.workspaceId),
       })
-        .select("completedAt status createdBy assigneeId")
+        .select("completedAt status createdBy assigneeId projectId")
         .lean();
 
       const byId = new Map(existing.map((t) => [t._id.toString(), t]));
@@ -318,7 +322,18 @@ export async function updateTaskPositions(
         ];
       });
 
-      if (ops.length > 0) await Task.bulkWrite(ops);
+      if (ops.length > 0) {
+        await Task.bulkWrite(ops);
+
+        const projectIds = new Set(
+          cleaned
+            .map((u) => byId.get(u.taskId)?.projectId?.toString())
+            .filter((id): id is string => Boolean(id)),
+        );
+        for (const projectId of projectIds) {
+          scheduleProjectBroadcast(projectId);
+        }
+      }
 
       return { success: true };
     } catch (error) {
