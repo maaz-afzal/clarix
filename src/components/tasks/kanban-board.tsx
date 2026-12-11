@@ -23,6 +23,7 @@
   import type { MemberWithUser } from "@/lib/dal/members";
   import { cn } from "@/lib/utils";
   import { canModifyTask, type MemberRole } from "@/lib/permissions";
+  import { useProjectRealtime } from "@/hooks/use-project-realtime";
 
   export type TaskStatus = "todo" | "in-progress" | "in-review" | "done";
 
@@ -63,6 +64,11 @@
       setPrevInitialTasks(initialTasks);
       if (!activeTask) setTasks(initialTasks);
     }
+
+    // Dusre members ke changes aane par `initialTasks` naye server data ke
+    // sath re-render hota hai - upar wala reconciliation isko handle karta
+    // hai (agar khud drag kar rahe ho to clobber nahi karta).
+    useProjectRealtime(projectId);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
