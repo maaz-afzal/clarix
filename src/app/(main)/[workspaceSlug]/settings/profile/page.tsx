@@ -4,6 +4,7 @@ import connectDB from "@/lib/db";
 import User from "@/models/User";
 import ProfileForm from "@/components/settings/profile-form";
 import EmailNotificationsToggle from "@/components/settings/email-notifications-toggle";
+import { normalizeEmailPreferences } from "@/lib/email-preferences";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Profile Settings" };
@@ -40,7 +41,9 @@ export default async function ProfilePage() {
       </div>
 
       <EmailNotificationsToggle
-        initialEnabled={dbUser?.emailNotifications !== false}
+        initialPreferences={normalizeEmailPreferences(
+          dbUser?.emailNotifications,
+        )}
       />
     </div>
   );
