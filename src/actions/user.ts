@@ -60,9 +60,10 @@ export async function updateEmailNotificationPreference(
 
     try {
       await connectDB();
-
       await User.findByIdAndUpdate(session.user.id, {
-        emailNotifications: result.data.enabled,
+        $set: {
+          [`emailNotifications.${result.data.type}`]: result.data.enabled,
+        },
       });
 
       revalidatePath("/");

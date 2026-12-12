@@ -10,7 +10,17 @@ export const updateProfileSchema = z.object({
 
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 
+export const EMAIL_NOTIFICATION_TYPES = [
+  "assignment",
+  "comment",
+  "mention",
+  "invitation",
+] as const;
+
+export type EmailNotificationType = (typeof EMAIL_NOTIFICATION_TYPES)[number];
+
 export const updateEmailNotificationsSchema = z.object({
+  type: z.enum(EMAIL_NOTIFICATION_TYPES),
   enabled: z.boolean(),
 });
 

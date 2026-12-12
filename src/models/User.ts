@@ -7,7 +7,12 @@ export interface IUser extends Document {
   image?: string;
   password?: string;
   emailVerified?: Date;
-  emailNotifications?: boolean;
+  emailNotifications?: {
+    assignment?: boolean;
+    comment?: boolean;
+    mention?: boolean;
+    invitation?: boolean;
+  };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -38,8 +43,10 @@ const UserSchema = new Schema<IUser>(
       type: Date,
     },
     emailNotifications: {
-      type: Boolean,
-      default: true,
+      assignment: { type: Boolean, default: true },
+      comment: { type: Boolean, default: true },
+      mention: { type: Boolean, default: true },
+      invitation: { type: Boolean, default: true },
     },
   },
   {
