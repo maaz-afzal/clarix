@@ -7,6 +7,8 @@ import { createCommentSchema } from "@/lib/validations/task";
 import mongoose from "mongoose";
 import Comment from "@/models/Comment";
 import { createNotification } from "@/lib/notifications";
+import { getWorkspaceMembers } from "@/lib/dal/members";
+import { parseMentions } from "@/lib/mentions";
 import { safeAction } from "@/lib/errors";
 import {
   findTaskInWorkspace,
@@ -57,6 +59,27 @@ export async function addComment(
         });
       }
 
+      const members = await getWorkspaceMembers(membership.workspaceId);
+      const mentionedUserIds = parseMentions(
+        result.data.content,
+        members.map((m) => ({ userId: m.userId, name: m.user.name })),
+      );
+
+      for (const mentionedUserId of mentionedUserIds) {
+        if (mentionedUserId === userId) continue;
+        if (task.assigneeId && mentionedUserId === task.assigneeId.toString()) {
+          continue;
+        }
+
+        await createNotification({
+          userId: mentionedUserId,
+          workspaceId: task.workspaceId.toString(),
+          type: "mention",
+          message: `${commenterName} mentioned you in a comment on "${task.title}"`,
+          link: `/${workspaceSlug}/projects/${task.projectId.toString()}/tasks/${task._id.toString()}`,
+        });
+      }
+
       revalidatePath(
         `/${workspaceSlug}/projects/${task.projectId.toString()}`,
         "layout",
@@ -77,7 +100,10 @@ export async function deleteComment(
   return safeAction(async () => {
     const { userId, membership } = await verifyWorkspaceMember(workspaceSlug);
 
-    const found = await findCommentInWorkspace(commentId, membership.workspaceId);
+    const found = await findCommentInWorkspace(
+      commentId,
+      membership.workspaceId,
+    );
     if (!found) throw new Error("NOT_FOUND");
 
     const isOwner = found.comment.userId.toString() === userId;
