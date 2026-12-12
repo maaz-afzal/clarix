@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { isAuthorizedForChannel, projectChannel, userChannel } from "@/lib/pusher";
+import {
+  isAuthorizedForChannel,
+  projectChannel,
+  userChannel,
+  workspaceChannel,
+} from "@/lib/pusher";
 import {
   addMember,
   makeProject,
@@ -72,6 +77,32 @@ describe("isAuthorizedForChannel - project channels", () => {
   it("rejects an invalid or non-existent project id", async () => {
     const authorized = await isAuthorizedForChannel(
       projectChannel("not-a-real-id"),
+      s.alice._id.toString(),
+    );
+    expect(authorized).toBe(false);
+  });
+});
+
+describe("isAuthorizedForChannel - workspace channels", () => {
+  it("authorizes a member of that workspace", async () => {
+    const authorized = await isAuthorizedForChannel(
+      workspaceChannel(s.wsA._id.toString()),
+      s.alice._id.toString(),
+    );
+    expect(authorized).toBe(true);
+  });
+
+  it("rejects a user who is not a member of that workspace", async () => {
+    const authorized = await isAuthorizedForChannel(
+      workspaceChannel(s.wsA._id.toString()),
+      s.bob._id.toString(),
+    );
+    expect(authorized).toBe(false);
+  });
+
+  it("rejects an invalid workspace id", async () => {
+    const authorized = await isAuthorizedForChannel(
+      workspaceChannel("not-a-real-id"),
       s.alice._id.toString(),
     );
     expect(authorized).toBe(false);
