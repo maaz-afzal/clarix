@@ -45,6 +45,7 @@ export default async function MembersPage({ params }: Props) {
       {/* Members List */}
       <MembersList
         workspaceSlug={workspaceSlug}
+        workspaceId={membership.workspaceId}
         members={members}
         pendingInvitations={pendingInvitations}
         currentUserId={user.id}

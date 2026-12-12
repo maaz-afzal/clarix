@@ -10,9 +10,11 @@ import {
 import type { MemberWithUser, PendingInvitation } from "@/lib/dal/members";
 import { notifyResult } from "@/lib/notify";
 import UserAvatar from "@/components/shared/user-avatar";
+import { useWorkspaceRealtime } from "@/hooks/use-workspace-realtime";
 
 interface MembersListProps {
   workspaceSlug: string;
+  workspaceId: string;
   members: MemberWithUser[];
   pendingInvitations: PendingInvitation[];
   currentUserId: string;
@@ -61,7 +63,12 @@ function MemberRow({
   return (
     <div className="flex items-center gap-3 py-3 border-b last:border-0">
       {/* Avatar */}
-      <UserAvatar name={member.user.name} image={member.user.image} size={32} decorative />
+      <UserAvatar
+        name={member.user.name}
+        image={member.user.image}
+        size={32}
+        decorative
+      />
 
       {/* Info */}
       <div className="flex-1 min-w-0">
@@ -105,12 +112,15 @@ function MemberRow({
 
 export default function MembersList({
   workspaceSlug,
+  workspaceId,
   members,
   pendingInvitations,
   currentUserId,
   currentUserRole,
 }: MembersListProps) {
   const [isPending, startTransition] = useTransition();
+
+  useWorkspaceRealtime(workspaceId);
 
   function handleCancelInvitation(invitationId: string) {
     startTransition(async () => {
