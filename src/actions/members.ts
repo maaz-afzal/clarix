@@ -15,6 +15,10 @@ import mongoose from "mongoose";
 import { safeAction } from "@/lib/errors";
 import { siteConfig } from "@/lib/site";
 import { auth } from "@/lib/auth";
+import { after } from "next/server";
+import { createNotification } from "@/lib/notifications";
+import { sendNotificationEmail } from "@/lib/email";
+import { scheduleWorkspaceBroadcast } from "@/lib/pusher";
 
 interface ActionResult {
   success: boolean;
@@ -82,7 +86,34 @@ export async function inviteMember(
       });
 
       const inviteUrl = `${siteConfig.url}/invite/${token}`;
-      console.log(`Invite URL for ${email}: ${inviteUrl}`);
+      const inviter = await User.findById(userId).select("name").lean();
+      const inviterName = inviter?.name ?? "Someone";
+
+      if (existingUser) {
+        await createNotification({
+          userId: existingUser._id.toString(),
+          workspaceId: membership.workspaceId,
+          type: "invitation",
+          message: `${inviterName} invited you to join ${membership.workspaceName}`,
+          link: `/invite/${token}`,
+        });
+      } else {
+        try {
+          after(() =>
+            sendNotificationEmail({
+              to: email,
+              heading: `You've been invited to join ${membership.workspaceName}`,
+              message: `${inviterName} invited you to join their workspace on Clarix. Create an account to get started.`,
+              link: inviteUrl,
+              ctaLabel: "Accept invite",
+            }),
+          );
+        } catch (error) {
+          console.error("Could not schedule invite email:", error);
+        }
+      }
+
+      scheduleWorkspaceBroadcast(membership.workspaceId);
 
       revalidatePath(`/${workspaceSlug}/settings/members`);
 
@@ -188,7 +219,10 @@ export async function cancelInvitation(
   invitationId: string,
 ): Promise<ActionResult> {
   return safeAction(async () => {
-    const { membership } = await verifyPermission(workspaceSlug, "member_invite");
+    const { membership } = await verifyPermission(
+      workspaceSlug,
+      "member_invite",
+    );
 
     try {
       await connectDB();
@@ -201,6 +235,8 @@ export async function cancelInvitation(
       if (!deleted) {
         return { success: false, error: "Invitation not found" };
       }
+
+      scheduleWorkspaceBroadcast(membership.workspaceId);
 
       revalidatePath(`/${workspaceSlug}/settings/members`);
       return { success: true };
@@ -263,6 +299,7 @@ export async function acceptInvitation(token: string): Promise<{
         await Invitation.findByIdAndUpdate(invitation._id, {
           status: "accepted",
         });
+        scheduleWorkspaceBroadcast(workspace._id.toString());
         return { success: true, workspaceSlug: workspace.slug };
       }
 
@@ -279,7 +316,11 @@ export async function acceptInvitation(token: string): Promise<{
         role: invitation.role,
       });
 
-      await Invitation.findByIdAndUpdate(invitation._id, { status: "accepted" });
+      await Invitation.findByIdAndUpdate(invitation._id, {
+        status: "accepted",
+      });
+
+      scheduleWorkspaceBroadcast(workspace._id.toString());
 
       return { success: true, workspaceSlug: workspace.slug };
     } catch (error) {
