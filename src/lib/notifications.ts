@@ -5,6 +5,7 @@ import User from "@/models/User";
 import mongoose from "mongoose";
 import { sendNotificationEmail } from "@/lib/email";
 import { broadcastNewNotification } from "@/lib/pusher";
+import { isEmailNotificationEnabled } from "@/lib/email-preferences";
 import { siteConfig } from "@/lib/site";
 
 interface CreateNotificationInput {
@@ -52,7 +53,10 @@ function scheduleNotificationEmail(input: CreateNotificationInput): void {
           .select("email emailNotifications")
           .lean();
 
-        if (!user || user.emailNotifications === false) return;
+        if (!user) return;
+        if (!isEmailNotificationEnabled(user.emailNotifications, input.type)) {
+          return;
+        }
 
         await sendNotificationEmail({
           to: user.email,
@@ -68,7 +72,6 @@ function scheduleNotificationEmail(input: CreateNotificationInput): void {
     console.error("Could not schedule notification email:", error);
   }
 }
-
 
 function scheduleNotificationBroadcast(userId: string): void {
   try {
