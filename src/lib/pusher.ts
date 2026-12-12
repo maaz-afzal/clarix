@@ -8,6 +8,7 @@ import WorkspaceMember from "@/models/WorkspaceMember";
 
 const PROJECT_CHANNEL_PREFIX = "private-project-";
 const USER_CHANNEL_PREFIX = "private-user-";
+const WORKSPACE_CHANNEL_PREFIX = "private-workspace-";
 
 const pusherServer =
   env.PUSHER_APP_ID && env.PUSHER_KEY && env.PUSHER_SECRET && env.PUSHER_CLUSTER
@@ -32,10 +33,10 @@ export function userChannel(userId: string): string {
   return `${USER_CHANNEL_PREFIX}${userId}`;
 }
 
-// Channel name se hi decide hota hai kaunsa tenant check chahiye:
-// - user channel: sirf apna hi
-// - project channel: usi workspace ka member hona zaroori (tenant isolation
-//   yahin enforce hoti hai, jaisa baaki DAL functions mein hota hai)
+export function workspaceChannel(workspaceId: string): string {
+  return `${WORKSPACE_CHANNEL_PREFIX}${workspaceId}`;
+}
+
 export async function isAuthorizedForChannel(
   channel: string,
   userId: string,
@@ -63,11 +64,23 @@ export async function isAuthorizedForChannel(
     return Boolean(membership);
   }
 
+  if (channel.startsWith(WORKSPACE_CHANNEL_PREFIX)) {
+    const workspaceId = channel.slice(WORKSPACE_CHANNEL_PREFIX.length);
+    if (!mongoose.isValidObjectId(workspaceId)) return false;
+
+    await connectDB();
+
+    const membership = await WorkspaceMember.findOne({
+      workspaceId: new mongoose.Types.ObjectId(workspaceId),
+      userId: new mongoose.Types.ObjectId(userId),
+    }).lean();
+
+    return Boolean(membership);
+  }
+
   return false;
 }
 
-// Best-effort: Pusher configure na ho, ya trigger fail ho jaye, to bhi
-// caller (task actions, notifications) ka flow kabhi iski wajah se nahi rukta.
 export async function broadcastProjectUpdate(projectId: string): Promise<void> {
   if (!pusherServer) return;
 
@@ -75,6 +88,30 @@ export async function broadcastProjectUpdate(projectId: string): Promise<void> {
     await pusherServer.trigger(projectChannel(projectId), "task-changed", {});
   } catch (error) {
     console.error("Pusher broadcast error (project):", error);
+  }
+}
+
+export async function broadcastWorkspaceUpdate(
+  workspaceId: string,
+): Promise<void> {
+  if (!pusherServer) return;
+
+  try {
+    await pusherServer.trigger(
+      workspaceChannel(workspaceId),
+      "members-changed",
+      {},
+    );
+  } catch (error) {
+    console.error("Pusher broadcast error (workspace):", error);
+  }
+}
+
+export function scheduleWorkspaceBroadcast(workspaceId: string): void {
+  try {
+    after(() => broadcastWorkspaceUpdate(workspaceId));
+  } catch (error) {
+    console.error("Could not schedule Pusher broadcast:", error);
   }
 }
 
@@ -88,10 +125,6 @@ export async function broadcastNewNotification(userId: string): Promise<void> {
   }
 }
 
-// Task actions ke liye: broadcast ko request ke response ke baad chalata hai
-// (Pusher ke network round-trip ka wait kiye bina action turant return ho
-// jaaye), `after` ki request-scope requirement ko bhi handle karta hai
-// (jaise test environment mein) taake caller kabhi crash na ho.
 export function scheduleProjectBroadcast(projectId: string): void {
   try {
     after(() => broadcastProjectUpdate(projectId));
@@ -100,15 +133,10 @@ export function scheduleProjectBroadcast(projectId: string): void {
   }
 }
 
-// /api/pusher/auth route isko call karta hai - tenant/ownership check
-// pehle ho chuka hota hai, ye sirf Pusher ka signed auth response banata hai.
 export function authorizePusherChannel(socketId: string, channel: string) {
   if (!pusherServer) {
     throw new Error("Pusher is not configured");
   }
 
-  // Plain private channel hai (presence nahi), isliye channel_data
-  // zaroori nahi - tenant/ownership check caller (auth route) mein
-  // pehle ho chuka hota hai.
   return pusherServer.authorizeChannel(socketId, channel);
 }
