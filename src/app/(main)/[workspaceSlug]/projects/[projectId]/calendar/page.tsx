@@ -19,7 +19,7 @@ type Props = {
 export default async function CalendarPage({ params }: Props) {
   const { workspaceSlug, projectId } = await params;
 
-  const { membership } = await requireWorkspaceMember(workspaceSlug);
+  const { user, membership } = await requireWorkspaceMember(workspaceSlug);
 
   const project = await getProjectById(projectId);
   if (!project || project.workspaceId !== membership.workspaceId) {
@@ -33,6 +33,8 @@ export default async function CalendarPage({ params }: Props) {
       tasks={tasks}
       workspaceSlug={workspaceSlug}
       projectId={projectId}
+      currentUserId={user.id}
+      role={membership.role}
     />
   );
 }
