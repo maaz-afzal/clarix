@@ -1,11 +1,16 @@
 import { BarChart3 } from "lucide-react";
 import { requireWorkspaceMember } from "@/lib/authorization";
 import { getProjectById } from "@/lib/dal/project";
-import { getProjectAnalytics } from "@/lib/dal/analytics";
+import {
+  getProjectAnalytics,
+  ANALYTICS_RANGE_OPTIONS,
+  type AnalyticsRangeDays,
+} from "@/lib/dal/analytics";
 import { notFound } from "next/navigation";
 import ProjectSummary from "@/components/ai/project-summary";
 import AnalyticsCharts from "@/components/analytics/analytics-charts";
 import ExportButtons from "@/components/analytics/export-buttons";
+import DateRangeSelector from "@/components/analytics/date-range-selector";
 import EmptyState from "@/components/shared/empty-state";
 import type { Metadata } from "next";
 import { getAuthorizedProjectName } from "@/lib/dal/metadata";
@@ -18,10 +23,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 type Props = {
   params: Promise<{ workspaceSlug: string; projectId: string }>;
+  searchParams: Promise<{ range?: string }>;
 };
 
-export default async function AnalyticsPage({ params }: Props) {
+function parseRangeDays(range: string | undefined): AnalyticsRangeDays {
+  const parsed = Number(range);
+  return ANALYTICS_RANGE_OPTIONS.includes(parsed as AnalyticsRangeDays)
+    ? (parsed as AnalyticsRangeDays)
+    : 14;
+}
+
+export default async function AnalyticsPage({ params, searchParams }: Props) {
   const { workspaceSlug, projectId } = await params;
+  const { range } = await searchParams;
+  const days = parseRangeDays(range);
 
   const { membership } = await requireWorkspaceMember(workspaceSlug);
   const project = await getProjectById(projectId);
@@ -30,8 +45,13 @@ export default async function AnalyticsPage({ params }: Props) {
     notFound();
   }
 
-  const analytics = await getProjectAnalytics(projectId, membership.workspaceId);
-  const { total, overdue, byStatus, byPriority, trend, assigneeWorkload } = analytics;
+  const analytics = await getProjectAnalytics(
+    projectId,
+    membership.workspaceId,
+    days,
+  );
+  const { total, overdue, byStatus, byPriority, trend, burndown, assigneeWorkload } =
+    analytics;
 
   const completionRate =
     total > 0 ? Math.round((byStatus.done / total) * 100) : 0;
@@ -56,7 +76,14 @@ export default async function AnalyticsPage({ params }: Props) {
     <div className="max-w-4xl space-y-6 p-6">
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-lg font-semibold">Analytics</h1>
-        <ExportButtons workspaceSlug={workspaceSlug} projectId={projectId} />
+        <div className="flex items-center gap-2">
+          <DateRangeSelector
+            workspaceSlug={workspaceSlug}
+            projectId={projectId}
+            activeDays={days}
+          />
+          <ExportButtons workspaceSlug={workspaceSlug} projectId={projectId} />
+        </div>
       </div>
 
       <ProjectSummary
@@ -106,6 +133,8 @@ export default async function AnalyticsPage({ params }: Props) {
             byStatus={byStatus}
             byPriority={byPriority}
             trend={trend}
+            burndown={burndown}
+            days={days}
             assigneeWorkload={assigneeWorkload}
           />
         </>

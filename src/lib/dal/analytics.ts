@@ -13,14 +13,18 @@ export interface ProjectAnalytics {
   byStatus: Record<Status, number>;
   byPriority: Record<Priority, number>;
   trend: { date: string; completed: number }[];
+  burndown: { date: string; remaining: number }[];
   assigneeWorkload: { id: string; name: string; count: number }[];
 }
 
-const TREND_DAYS = 14;
+export const ANALYTICS_RANGE_OPTIONS = [7, 14, 30, 90] as const;
+export type AnalyticsRangeDays = (typeof ANALYTICS_RANGE_OPTIONS)[number];
+const DEFAULT_RANGE_DAYS: AnalyticsRangeDays = 14;
 
 export async function getProjectAnalytics(
   projectId: string,
   workspaceId: string,
+  days: AnalyticsRangeDays = DEFAULT_RANGE_DAYS,
 ): Promise<ProjectAnalytics> {
   try {
     await connectDB();
@@ -32,48 +36,73 @@ export async function getProjectAnalytics(
 
     const since = new Date();
     since.setUTCHours(0, 0, 0, 0);
-    since.setUTCDate(since.getUTCDate() - (TREND_DAYS - 1));
+    since.setUTCDate(since.getUTCDate() - (days - 1));
 
-    const [statusRows, priorityRows, trendRows, overdue, assigneeRows] =
-      await Promise.all([
-        Task.aggregate([
-          { $match: base },
-          { $group: { _id: "$status", count: { $sum: 1 } } },
-        ]),
-        Task.aggregate([
-          { $match: base },
-          { $group: { _id: "$priority", count: { $sum: 1 } } },
-        ]),
-        Task.aggregate([
-          { $match: { ...base, completedAt: { $gte: since } } },
-          {
-            $group: {
-              _id: {
-                $dateToString: {
-                  format: "%Y-%m-%d",
-                  date: "$completedAt",
-                  timezone: "UTC",
-                },
+    const [
+      statusRows,
+      priorityRows,
+      dailyCompletedRows,
+      dailyCreatedRows,
+      overdue,
+      assigneeRows,
+      createdBeforeRange,
+      completedBeforeRange,
+    ] = await Promise.all([
+      Task.aggregate([
+        { $match: base },
+        { $group: { _id: "$status", count: { $sum: 1 } } },
+      ]),
+      Task.aggregate([
+        { $match: base },
+        { $group: { _id: "$priority", count: { $sum: 1 } } },
+      ]),
+      Task.aggregate([
+        { $match: { ...base, completedAt: { $gte: since } } },
+        {
+          $group: {
+            _id: {
+              $dateToString: {
+                format: "%Y-%m-%d",
+                date: "$completedAt",
+                timezone: "UTC",
               },
-              count: { $sum: 1 },
             },
+            count: { $sum: 1 },
           },
-        ]),
-        Task.countDocuments({
-          ...base,
-          status: { $ne: "done" },
-          dueDate: { $lt: new Date() },
-        }),
-        Task.aggregate([
-          { $match: { ...base, status: { $ne: "done" } } },
-          {
-            $group: {
-              _id: "$assigneeId",
-              count: { $sum: 1 },
+        },
+      ]),
+      Task.aggregate([
+        { $match: { ...base, createdAt: { $gte: since } } },
+        {
+          $group: {
+            _id: {
+              $dateToString: {
+                format: "%Y-%m-%d",
+                date: "$createdAt",
+                timezone: "UTC",
+              },
             },
+            count: { $sum: 1 },
           },
-        ]),
-      ]);
+        },
+      ]),
+      Task.countDocuments({
+        ...base,
+        status: { $ne: "done" },
+        dueDate: { $lt: new Date() },
+      }),
+      Task.aggregate([
+        { $match: { ...base, status: { $ne: "done" } } },
+        {
+          $group: {
+            _id: "$assigneeId",
+            count: { $sum: 1 },
+          },
+        },
+      ]),
+      Task.countDocuments({ ...base, createdAt: { $lt: since } }),
+      Task.countDocuments({ ...base, completedAt: { $lt: since } }),
+    ]);
 
     const byStatus: Record<Status, number> = {
       todo: 0,
@@ -95,14 +124,28 @@ export async function getProjectAnalytics(
       if (row._id in byPriority) byPriority[row._id as Priority] = row.count;
     }
 
-    const counts = new Map<string, number>(
-      trendRows.map((r) => [r._id as string, r.count as number]),
+    const completedCounts = new Map<string, number>(
+      dailyCompletedRows.map((r) => [r._id as string, r.count as number]),
     );
-    const trend = Array.from({ length: TREND_DAYS }, (_, i) => {
+    const createdCounts = new Map<string, number>(
+      dailyCreatedRows.map((r) => [r._id as string, r.count as number]),
+    );
+
+    const trend = Array.from({ length: days }, (_, i) => {
       const day = new Date(since);
       day.setUTCDate(since.getUTCDate() + i);
       const key = day.toISOString().slice(0, 10);
-      return { date: key, completed: counts.get(key) ?? 0 };
+      return { date: key, completed: completedCounts.get(key) ?? 0 };
+    });
+
+    let openCount = createdBeforeRange - completedBeforeRange;
+    const burndown = Array.from({ length: days }, (_, i) => {
+      const day = new Date(since);
+      day.setUTCDate(since.getUTCDate() + i);
+      const key = day.toISOString().slice(0, 10);
+      openCount +=
+        (createdCounts.get(key) ?? 0) - (completedCounts.get(key) ?? 0);
+      return { date: key, remaining: Math.max(openCount, 0) };
     });
 
     const total = Object.values(byStatus).reduce((a, b) => a + b, 0);
@@ -129,10 +172,22 @@ export async function getProjectAnalytics(
       .sort((a, b) => b.count - a.count);
 
     if (unassignedCount > 0) {
-      assigneeWorkload.push({ id: "unassigned", name: "Unassigned", count: unassignedCount });
+      assigneeWorkload.push({
+        id: "unassigned",
+        name: "Unassigned",
+        count: unassignedCount,
+      });
     }
 
-    return { total, overdue, byStatus, byPriority, trend, assigneeWorkload };
+    return {
+      total,
+      overdue,
+      byStatus,
+      byPriority,
+      trend,
+      burndown,
+      assigneeWorkload,
+    };
   } catch (error) {
     console.error("Failed to fetch project analytics:", error);
     throw new Error("Failed to load analytics");

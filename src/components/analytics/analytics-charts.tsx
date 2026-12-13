@@ -8,6 +8,8 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  Line,
+  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -103,6 +105,8 @@ interface AnalyticsChartsProps {
   byStatus: ProjectAnalytics["byStatus"];
   byPriority: ProjectAnalytics["byPriority"];
   trend: ProjectAnalytics["trend"];
+  burndown: ProjectAnalytics["burndown"];
+  days: number;
   assigneeWorkload: ProjectAnalytics["assigneeWorkload"];
 }
 
@@ -110,6 +114,8 @@ export default function AnalyticsCharts({
   byStatus,
   byPriority,
   trend,
+  burndown,
+  days,
   assigneeWorkload,
 }: AnalyticsChartsProps) {
   const statusData = STATUS_META.map((s) => ({
@@ -128,6 +134,12 @@ export default function AnalyticsCharts({
     id: t.date,
     name: formatDay(t.date),
     completed: t.completed,
+  }));
+
+  const burndownData = burndown.map((b) => ({
+    id: b.date,
+    name: formatDay(b.date),
+    remaining: b.remaining,
   }));
 
   const totalCompleted = trend.reduce((sum, t) => sum + t.completed, 0);
@@ -225,8 +237,28 @@ export default function AnalyticsCharts({
 
       <div className="lg:col-span-2">
         <ChartCard
-          title="Tasks completed, last 14 days"
-          summary={`${totalCompleted} tasks completed in the last 14 days`}
+          title={`Burndown, last ${days} days`}
+          summary={`Open tasks remaining each day over the last ${days} days, ending at ${
+            burndownData.at(-1)?.remaining ?? 0
+          }`}
+          rows={burndownData.map((b) => ({ id: b.id, label: b.name, value: b.remaining }))}
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={burndownData} margin={{ left: -20, right: 8 }}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="currentColor" strokeOpacity={0.2} />
+              <XAxis dataKey="name" tick={{ fill: "currentColor", fontSize: 12 }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
+              <YAxis allowDecimals={false} tick={{ fill: "currentColor", fontSize: 12 }} tickLine={false} axisLine={false} />
+              <Tooltip content={<ChartTooltip />} />
+              <Line type="monotone" dataKey="remaining" stroke="#ef4444" strokeWidth={2} dot={false} />
+            </LineChart>
+          </ResponsiveContainer>
+        </ChartCard>
+      </div>
+
+      <div className="lg:col-span-2">
+        <ChartCard
+          title={`Tasks completed, last ${days} days`}
+          summary={`${totalCompleted} tasks completed in the last ${days} days`}
           rows={trendData.map((t) => ({ id: t.id, label: t.name, value: t.completed }))}
         >
           <ResponsiveContainer width="100%" height="100%">
