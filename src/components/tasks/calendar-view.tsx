@@ -93,8 +93,11 @@ export default function CalendarView({
   const undatedCount = tasks.length - events.length;
 
   return (
-    <div className="flex h-full flex-col gap-3 p-6">
-      <div className="min-h-0 flex-1 rounded-lg border bg-card p-3">
+    <div className="flex flex-col gap-3 p-6">
+      <div
+        className="rounded-lg border bg-card p-3"
+        style={{ height: "75vh", minHeight: "560px" }}
+      >
         <Calendar
           localizer={localizer}
           events={events}
