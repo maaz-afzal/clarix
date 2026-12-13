@@ -253,6 +253,7 @@ export async function deleteTask(
         _id: task._id,
         workspaceId: task.workspaceId,
       });
+      revalidateProject(workspaceSlug, task.projectId.toString());
       scheduleProjectBroadcast(task.projectId.toString());
       return { success: true };
     } catch (error) {

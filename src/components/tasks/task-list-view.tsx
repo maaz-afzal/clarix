@@ -122,6 +122,7 @@ export default function TaskListView({
         if (deletedTask) setOptimisticDelete({ taskId, task: deletedTask });
       } else {
         toast.success("Task deleted successfully");
+        router.refresh();
       }
     });
   }
@@ -218,7 +219,7 @@ export default function TaskListView({
 
       {/* Task Table */}
       <div className="flex-1 overflow-auto">
-        {tasks.length === 0 ? (
+        {optimisticTasksWithDelete.length === 0 ? (
           <EmptyState
             icon={ClipboardList}
             title={hasFilters ? "No matching tasks" : "No tasks yet"}
