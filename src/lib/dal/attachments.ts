@@ -23,6 +23,7 @@ export async function getTaskAttachments(
 
     const attachments = await Attachment.find({
       taskId: new mongoose.Types.ObjectId(taskId),
+      commentId: { $exists: false },
     })
       .populate<{
         uploadedBy: { name: string; image?: string };

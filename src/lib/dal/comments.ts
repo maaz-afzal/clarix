@@ -1,7 +1,9 @@
 import connectDB from "@/lib/db";
 import Comment from "@/models/Comment";
 import Activity from "@/models/Activity";
+import Attachment from "@/models/Attachment";
 import mongoose from "mongoose";
+import type { AttachmentItem } from "@/lib/dal/attachments";
 
 export interface CommentItem {
   _id: string;
@@ -14,6 +16,7 @@ export interface CommentItem {
     name: string;
     image?: string;
   };
+  attachments: AttachmentItem[];
 }
 
 export interface ActivityItem {
@@ -45,6 +48,35 @@ export async function getTaskComments(taskId: string): Promise<CommentItem[]> {
       .sort({ createdAt: 1 })
       .lean();
 
+    const commentIds = comments.map((c) => c._id);
+    const attachments =
+      commentIds.length > 0
+        ? await Attachment.find({ commentId: { $in: commentIds } })
+            .populate<{
+              uploadedBy: { name: string; image?: string };
+            }>("uploadedBy", "name image")
+            .sort({ createdAt: 1 })
+            .lean()
+        : [];
+
+    const attachmentsByComment = new Map<string, AttachmentItem[]>();
+    for (const a of attachments) {
+      if (!a.commentId) continue;
+      const key = a.commentId.toString();
+      const uploader = a.uploadedBy as { name: string; image?: string };
+      const list = attachmentsByComment.get(key) ?? [];
+      list.push({
+        _id: a._id.toString(),
+        url: a.url,
+        fileName: a.fileName,
+        fileSize: a.fileSize,
+        format: a.format,
+        createdAt: a.createdAt.toISOString(),
+        uploadedBy: { name: uploader.name, image: uploader.image },
+      });
+      attachmentsByComment.set(key, list);
+    }
+
     return comments.map((c) => {
       const author = c.userId as {
         _id: mongoose.Types.ObjectId;
@@ -62,6 +94,7 @@ export async function getTaskComments(taskId: string): Promise<CommentItem[]> {
           name: author.name,
           image: author.image,
         },
+        attachments: attachmentsByComment.get(c._id.toString()) ?? [],
       };
     });
   } catch (error) {
