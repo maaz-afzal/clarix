@@ -3,6 +3,7 @@ import mongoose, { Schema, Document, Model } from "mongoose";
 export interface IAttachment extends Document {
   _id: mongoose.Types.ObjectId;
   taskId: mongoose.Types.ObjectId;
+  commentId?: mongoose.Types.ObjectId;
   workspaceId: mongoose.Types.ObjectId;
   uploadedBy: mongoose.Types.ObjectId;
   url: string;
@@ -20,6 +21,10 @@ const AttachmentSchema = new Schema<IAttachment>(
       type: Schema.Types.ObjectId,
       ref: "Task",
       required: true,
+    },
+    commentId: {
+      type: Schema.Types.ObjectId,
+      ref: "Comment",
     },
     workspaceId: {
       type: Schema.Types.ObjectId,
@@ -43,6 +48,7 @@ const AttachmentSchema = new Schema<IAttachment>(
 
 AttachmentSchema.index({ taskId: 1 });
 AttachmentSchema.index({ workspaceId: 1 });
+AttachmentSchema.index({ commentId: 1 });
 
 const Attachment: Model<IAttachment> =
   mongoose.models.Attachment ||

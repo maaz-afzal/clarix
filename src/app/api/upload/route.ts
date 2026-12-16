@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { uploadFile } from "@/lib/cloudinary";
 import connectDB from "@/lib/db";
 import Attachment from "@/models/Attachment";
+import Comment from "@/models/Comment";
 import Task from "@/models/Task";
 import WorkspaceMember from "@/models/WorkspaceMember";
 import Workspace from "@/models/Workspace";
@@ -48,6 +49,7 @@ export async function POST(request: NextRequest) {
     const file = formData.get("file") as File | null;
     const taskId = formData.get("taskId") as string | null;
     const workspaceSlug = formData.get("workspaceSlug") as string | null;
+    const commentId = formData.get("commentId") as string | null;
 
     if (!file || !taskId || !workspaceSlug) {
       return NextResponse.json(
@@ -97,6 +99,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (commentId) {
+      const comment = await Comment.findById(commentId).lean();
+      if (!comment || comment.taskId.toString() !== task._id.toString()) {
+        return NextResponse.json(
+          { error: "Comment not found or you don't have access" },
+          { status: 404 },
+        );
+      }
+    }
+
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
@@ -115,6 +127,7 @@ export async function POST(request: NextRequest) {
 
     const attachment = await Attachment.create({
       taskId: new mongoose.Types.ObjectId(taskId),
+      commentId: commentId ? new mongoose.Types.ObjectId(commentId) : undefined,
       workspaceId: workspace._id,
       uploadedBy: new mongoose.Types.ObjectId(session.user.id),
       url: uploadResult.url,
