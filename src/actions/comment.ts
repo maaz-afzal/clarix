@@ -6,6 +6,7 @@ import { verifyPermission, verifyWorkspaceMember } from "@/lib/authorization";
 import { createCommentSchema } from "@/lib/validations/task";
 import mongoose from "mongoose";
 import Comment from "@/models/Comment";
+import { deleteCommentWithAttachments } from "@/lib/cascade";
 import { createNotification } from "@/lib/notifications";
 import { getWorkspaceMembers } from "@/lib/dal/members";
 import { parseMentions } from "@/lib/mentions";
@@ -18,6 +19,7 @@ import {
 interface CommentResult {
   success: boolean;
   error?: string;
+  commentId?: string;
 }
 
 export async function addComment(
@@ -43,7 +45,7 @@ export async function addComment(
       const session = await auth();
       const commenterName = session?.user?.name ?? "A user";
 
-      await Comment.create({
+      const comment = await Comment.create({
         taskId: task._id,
         userId: new mongoose.Types.ObjectId(userId),
         content: result.data.content,
@@ -85,7 +87,7 @@ export async function addComment(
         "layout",
       );
 
-      return { success: true };
+      return { success: true, commentId: comment._id.toString() };
     } catch (error) {
       console.error("Comment error:", error);
       return { success: false, error: "Comment not added" };
@@ -114,7 +116,7 @@ export async function deleteComment(
     }
 
     try {
-      await Comment.findByIdAndDelete(found.comment._id);
+      await deleteCommentWithAttachments(found.comment._id);
 
       revalidatePath(
         `/${workspaceSlug}/projects/${found.task.projectId.toString()}`,
