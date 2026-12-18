@@ -10,6 +10,7 @@ import Workspace from "@/models/Workspace";
 import mongoose from "mongoose";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
+
 const ALLOWED_TYPES = [
   "image/jpeg",
   "image/png",
@@ -20,6 +21,17 @@ const ALLOWED_TYPES = [
   "application/msword",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ];
+const ALLOWED_EXTENSIONS: Record<string, string> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  gif: "image/gif",
+  webp: "image/webp",
+  pdf: "application/pdf",
+  txt: "text/plain",
+  doc: "application/msword",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+};
 
 const MAGIC_BYTES: Record<string, number[][]> = {
   "image/jpeg": [[0xff, 0xd8, 0xff]],
@@ -28,6 +40,24 @@ const MAGIC_BYTES: Record<string, number[][]> = {
   "image/webp": [[0x52, 0x49, 0x46, 0x46]],
   "application/pdf": [[0x25, 0x50, 0x44, 0x46]],
 };
+
+function getExtension(fileName: string): string {
+  const parts = fileName.split(".");
+  return parts.length > 1 ? parts.pop()!.toLowerCase() : "";
+}
+
+function resolveMimeType(
+  reportedType: string,
+  fileName: string,
+): string | null {
+  if (reportedType && ALLOWED_TYPES.includes(reportedType)) return reportedType;
+
+  const ext = getExtension(fileName);
+  const extType = ALLOWED_EXTENSIONS[ext];
+  if (extType) return extType;
+
+  return null;
+}
 
 function verifyFileSignature(buffer: Buffer, mimeType: string): boolean {
   const signatures = MAGIC_BYTES[mimeType];
@@ -65,7 +95,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!ALLOWED_TYPES.includes(file.type)) {
+    const effectiveType = resolveMimeType(file.type, file.name);
+    if (!effectiveType) {
       return NextResponse.json(
         { error: "This file type is not allowed" },
         { status: 400 },
@@ -82,6 +113,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (!mongoose.Types.ObjectId.isValid(session.user.id)) {
+      return NextResponse.json({ error: "Invalid session" }, { status: 401 });
+    }
+
     const member = await WorkspaceMember.findOne({
       workspaceId: workspace._id,
       userId: new mongoose.Types.ObjectId(session.user.id),
@@ -89,6 +124,10 @@ export async function POST(request: NextRequest) {
 
     if (!member) {
       return NextResponse.json({ error: "No access" }, { status: 403 });
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(taskId)) {
+      return NextResponse.json({ error: "Invalid task" }, { status: 400 });
     }
 
     const task = await Task.findById(taskId).lean();
@@ -100,6 +139,9 @@ export async function POST(request: NextRequest) {
     }
 
     if (commentId) {
+      if (!mongoose.Types.ObjectId.isValid(commentId)) {
+        return NextResponse.json({ error: "Invalid comment" }, { status: 400 });
+      }
       const comment = await Comment.findById(commentId).lean();
       if (!comment || comment.taskId.toString() !== task._id.toString()) {
         return NextResponse.json(
@@ -112,7 +154,10 @@ export async function POST(request: NextRequest) {
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
-    if (MAGIC_BYTES[file.type] && !verifyFileSignature(buffer, file.type)) {
+    if (
+      MAGIC_BYTES[effectiveType] &&
+      !verifyFileSignature(buffer, effectiveType)
+    ) {
       return NextResponse.json(
         { error: "File is corrupted or of the wrong type" },
         { status: 400 },
