@@ -17,6 +17,9 @@ import EmptyState from "@/components/shared/empty-state";
 import UserAvatar from "@/components/shared/user-avatar";
 import CommentMarkdown from "@/components/tasks/comment-markdown";
 import CommentAttachments from "@/components/tasks/comment-attachments";
+import CommentEditor, {
+  type CommentEditorHandle,
+} from "@/components/tasks/comment-editor";
 
 interface CommentSectionProps {
   comments: CommentItem[];
@@ -29,6 +32,37 @@ interface CommentSectionProps {
 }
 
 const MAX_STAGED_FILES = 5;
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const ACCEPTED_FILE_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/gif",
+  "image/webp",
+  "application/pdf",
+  "text/plain",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+];
+const ACCEPTED_EXTENSIONS = [
+  "jpg",
+  "jpeg",
+  "png",
+  "gif",
+  "webp",
+  "pdf",
+  "txt",
+  "doc",
+  "docx",
+];
+
+function getExtension(fileName: string): string {
+  return fileName.split(".").pop()?.toLowerCase() ?? "";
+}
+
+function isAcceptedFile(file: File): boolean {
+  if (file.type && ACCEPTED_FILE_TYPES.includes(file.type)) return true;
+  return ACCEPTED_EXTENSIONS.includes(getExtension(file.name));
+}
 
 async function uploadCommentAttachment(
   file: File,
@@ -70,33 +104,66 @@ export default function CommentSection({
   const [isPending, startTransition] = useTransition();
   const [stagedFiles, setStagedFiles] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const editorRef = useRef<CommentEditorHandle>(null);
 
   const {
-    register,
     handleSubmit,
     formState: { errors },
+    setValue,
     reset,
   } = useForm<CreateCommentInput>({
     resolver: zodResolver(createCommentSchema),
+    defaultValues: { content: "" },
   });
 
   function handleFilesSelected(fileList: FileList | null) {
     if (!fileList || fileList.length === 0) return;
 
-    setStagedFiles((prev) => {
-      const combined = [...prev, ...Array.from(fileList)];
-      if (combined.length > MAX_STAGED_FILES) {
-        toast.error(`You can attach up to ${MAX_STAGED_FILES} files`);
-        return combined.slice(0, MAX_STAGED_FILES);
+    const incoming = Array.from(fileList);
+    const accepted: File[] = [];
+    const rejected: string[] = [];
+
+    for (const file of incoming) {
+      if (!isAcceptedFile(file)) {
+        rejected.push(`${file.name} (unsupported type)`);
+        continue;
       }
-      return combined;
-    });
+      if (file.size > MAX_FILE_SIZE) {
+        rejected.push(`${file.name} (over 5MB)`);
+        continue;
+      }
+      accepted.push(file);
+    }
+
+    if (rejected.length > 0) {
+      toast.error(
+        rejected.length === 1
+          ? `Can't attach ${rejected[0]}`
+          : `${rejected.length} files can't be attached: ${rejected.join(", ")}`,
+      );
+    }
+
+    if (accepted.length > 0) {
+      setStagedFiles((prev) => {
+        const combined = [...prev, ...accepted];
+        if (combined.length > MAX_STAGED_FILES) {
+          toast.error(`You can attach up to ${MAX_STAGED_FILES} files`);
+          return combined.slice(0, MAX_STAGED_FILES);
+        }
+        return combined;
+      });
+    }
 
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
   function removeStagedFile(index: number) {
     setStagedFiles((prev) => prev.filter((_, i) => i !== index));
+  }
+
+  function handleSubmitClick() {
+    const markdown = editorRef.current?.getMarkdown() ?? "";
+    setValue("content", markdown, { shouldValidate: true });
   }
 
   function onSubmit(data: CreateCommentInput) {
@@ -107,6 +174,7 @@ export default function CommentSection({
         return;
       }
 
+      let attachmentsFailed = 0;
       if (stagedFiles.length > 0) {
         const uploadResults = await Promise.all(
           stagedFiles.map((file) =>
@@ -118,15 +186,21 @@ export default function CommentSection({
             ),
           ),
         );
-        const failedCount = uploadResults.filter((r) => !r.success).length;
-        if (failedCount > 0) {
-          toast.error(
-            `Comment posted, but ${failedCount} attachment${failedCount === 1 ? "" : "s"} failed to upload`,
-          );
-        }
+        attachmentsFailed = uploadResults.filter((r) => !r.success).length;
+      }
+
+      if (attachmentsFailed > 0) {
+        toast.error(
+          `Comment posted, but ${attachmentsFailed} attachment${
+            attachmentsFailed === 1 ? "" : "s"
+          } failed to upload`,
+        );
+      } else {
+        toast.success("Comment added");
       }
 
       reset();
+      editorRef.current?.clear();
       setStagedFiles([]);
       router.refresh();
     });
@@ -138,18 +212,18 @@ export default function CommentSection({
       const result = await deleteComment(workspaceSlug, commentId);
       if (!result.success)
         toast.error(result.error || "Could not delete comment");
-      else toast.success("Comment deleted successfully");
+      else toast.success("Comment deleted");
     });
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <h3 className="text-sm font-semibold">
         Comments {comments.length > 0 && `(${comments.length})`}
       </h3>
 
       {/* Comments list */}
-      <div className="space-y-4">
+      <div className="space-y-5">
         {comments.length === 0 ? (
           <EmptyState
             icon={MessageSquare}
@@ -173,8 +247,8 @@ export default function CommentSection({
                 />
 
                 {/* Content */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
+                <div className="min-w-0 flex-1 rounded-lg border bg-card/50 px-3 py-2.5">
+                  <div className="mb-1 flex items-center gap-2">
                     <span className="text-sm font-medium">
                       {comment.author.name}
                     </span>
@@ -187,9 +261,9 @@ export default function CommentSection({
                         onClick={() => handleDelete(comment._id)}
                         disabled={isPending}
                         aria-label="Delete comment"
-                        className="ml-auto text-xs text-muted-foreground hover:text-destructive transition-colors"
+                        className="ml-auto rounded p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
                       >
-                        <Trash2 className="w-3 h-3" aria-hidden="true" />
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                     )}
                   </div>
@@ -203,38 +277,43 @@ export default function CommentSection({
       </div>
 
       {/* Add comment form */}
-      <form onSubmit={handleSubmit(onSubmit)} className="flex gap-3">
+      <form
+        onSubmit={(e) => {
+          handleSubmitClick();
+          handleSubmit(onSubmit)(e);
+        }}
+        className="flex gap-3"
+      >
         <UserAvatar name={currentUserName} image={currentUserImage} size={28} />
 
-        <div className="flex-1 space-y-1.5">
-          <textarea
-            {...register("content")}
-            placeholder="Write a comment... (markdown supported)"
-            rows={2}
+        <div className="min-w-0 flex-1 space-y-2">
+          <CommentEditor
+            ref={editorRef}
             disabled={isPending}
-            className="w-full px-3 py-2 border rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-50 resize-none"
+            placeholder="Write a comment… select text to format"
           />
+
           {errors.content && (
             <p className="text-xs text-destructive">{errors.content.message}</p>
           )}
 
           {stagedFiles.length > 0 && (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               {stagedFiles.map((file, index) => (
                 <div
                   key={`${file.name}-${index}`}
                   className="flex items-center gap-1.5 rounded-md border bg-muted px-2 py-1 text-xs"
                 >
                   <File
-                    className="h-3 w-3 text-muted-foreground"
+                    className="h-3 w-3 shrink-0 text-muted-foreground"
                     aria-hidden="true"
                   />
-                  <span className="max-w-30 truncate">{file.name}</span>
+                  <span className="max-w-36 truncate">{file.name}</span>
                   <button
                     type="button"
                     onClick={() => removeStagedFile(index)}
                     aria-label={`Remove ${file.name}`}
-                    className="text-muted-foreground hover:text-destructive"
+                    className="shrink-0 rounded-full p-0.5 text-muted-foreground hover:bg-background hover:text-destructive"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -243,11 +322,12 @@ export default function CommentSection({
             </div>
           )}
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between">
             <input
               ref={fileInputRef}
               type="file"
               multiple
+              accept={ACCEPTED_EXTENSIONS.map((ext) => `.${ext}`).join(",")}
               className="hidden"
               onChange={(e) => handleFilesSelected(e.target.files)}
             />
@@ -256,19 +336,21 @@ export default function CommentSection({
               onClick={() => fileInputRef.current?.click()}
               disabled={isPending || stagedFiles.length >= MAX_STAGED_FILES}
               aria-label="Attach files"
-              className="flex items-center justify-center p-1.5 rounded-md border text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50"
+              title="Attach files (max 5MB each)"
+              className="flex items-center justify-center rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <Paperclip className="w-3.5 h-3.5" aria-hidden="true" />
+              <Paperclip className="h-4 w-4" aria-hidden="true" />
             </button>
+
             <button
               type="submit"
               disabled={isPending}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-primary text-primary-foreground rounded-md text-xs font-medium hover:bg-primary/90 disabled:opacity-50"
+              className="flex items-center gap-1.5 rounded-md bg-primary px-3.5 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
             >
               {isPending ? (
-                <span className="h-3 w-3 border border-primary-foreground border-t-transparent rounded-full animate-spin" />
+                <span className="h-3 w-3 animate-spin rounded-full border border-primary-foreground border-t-transparent" />
               ) : (
-                <Send className="w-3 h-3" />
+                <Send className="h-3 w-3" aria-hidden="true" />
               )}
               Comment
             </button>

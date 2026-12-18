@@ -3,7 +3,6 @@ import ReactMarkdown, { type Components } from "react-markdown";
 interface CommentMarkdownProps {
   content: string;
 }
-
 const components: Components = {
   p: ({ children }) => <p className="text-sm leading-relaxed">{children}</p>,
   strong: ({ children }) => (

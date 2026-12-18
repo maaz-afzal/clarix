@@ -22,14 +22,14 @@ export default function CommentAttachments({
   if (attachments.length === 0) return null;
 
   return (
-    <div className="mt-2 flex flex-wrap gap-2">
+    <div className="mt-2 flex flex-wrap gap-1.5">
       {attachments.map((attachment) => (
         <a
           key={attachment._id}
           href={attachment.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-2 rounded-lg border bg-card px-2 py-1.5 text-xs hover:bg-accent"
+          className="flex items-center gap-2 rounded-md border bg-card px-2 py-1.5 text-xs transition-colors hover:bg-accent"
         >
           {isImage(attachment.format) ? (
             <div className="h-6 w-6 shrink-0 overflow-hidden rounded border">
@@ -43,10 +43,7 @@ export default function CommentAttachments({
             </div>
           ) : (
             <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-muted">
-              <File
-                className="h-3.5 w-3.5 text-muted-foreground"
-                aria-hidden="true"
-              />
+              <File className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
             </div>
           )}
           <span className="max-w-35 truncate font-medium">
