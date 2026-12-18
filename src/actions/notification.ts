@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import connectDB from "@/lib/db";
-import Notification from "@/models/Notification";
+import Notification, { type INotification } from "@/models/Notification";
 import { auth } from "@/lib/auth";
 import { verifyWorkspaceMember } from "@/lib/authorization";
 import mongoose from "mongoose";
@@ -47,6 +47,7 @@ export async function markNotificationRead(
 export async function markAllRead(
   workspaceSlug: string,
   workspaceId: string,
+  type?: INotification["type"],
 ): Promise<NotificationResult> {
   return safeAction(async () => {
     const session = await auth();
@@ -62,6 +63,7 @@ export async function markAllRead(
           userId: new mongoose.Types.ObjectId(session.user.id),
           workspaceId: new mongoose.Types.ObjectId(workspaceId),
           isRead: false,
+          ...(type ? { type } : {}),
         },
         { isRead: true },
       );
