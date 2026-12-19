@@ -106,6 +106,60 @@ export async function getTasksByProject(
     throw new Error("Failed to fetch tasks");
   }
 }
+export async function getTasksByWorkspace(
+  workspaceId: string,
+): Promise<TaskItem[]> {
+  try {
+    await connectDB();
+
+    const tasks = await Task.find({
+      workspaceId: new mongoose.Types.ObjectId(workspaceId),
+    })
+      .populate<{
+        assigneeId: {
+          _id: mongoose.Types.ObjectId;
+          name: string;
+          image?: string;
+        };
+      }>("assigneeId", "name image")
+      .sort({ projectId: 1, position: 1 })
+      .lean();
+
+    return tasks.map((task) => {
+      const assignee = task.assigneeId as {
+        _id: mongoose.Types.ObjectId;
+        name: string;
+        image?: string;
+      } | null;
+
+      return {
+        _id: task._id.toString(),
+        projectId: task.projectId.toString(),
+        workspaceId: task.workspaceId.toString(),
+        title: task.title,
+        description: task.description,
+        status: task.status,
+        priority: task.priority,
+        assigneeId: assignee?._id.toString(),
+        assignee: assignee
+          ? {
+              _id: assignee._id.toString(),
+              name: assignee.name,
+              image: assignee.image,
+            }
+          : undefined,
+        createdBy: task.createdBy.toString(),
+        dueDate: task.dueDate?.toISOString(),
+        position: task.position,
+        createdAt: task.createdAt.toISOString(),
+        updatedAt: task.updatedAt.toISOString(),
+      };
+    });
+  } catch (error) {
+    console.error("Failed to fetch workspace tasks:", error);
+    throw new Error("Failed to fetch tasks");
+  }
+}
 
 export async function getTaskStatsByWorkspace(
   workspaceId: string,
@@ -177,56 +231,58 @@ export async function getTaskStatsByWorkspace(
   }
 }
 
-export const getTaskById = cache(async (taskId: string): Promise<TaskItem | null> => {
-  if (!mongoose.isValidObjectId(taskId)) {
-    return null;
-  }
+export const getTaskById = cache(
+  async (taskId: string): Promise<TaskItem | null> => {
+    if (!mongoose.isValidObjectId(taskId)) {
+      return null;
+    }
 
-  try {
-    await connectDB();
+    try {
+      await connectDB();
 
-    const task = await Task.findById(taskId)
-      .populate<{
-        assigneeId: {
-          _id: mongoose.Types.ObjectId;
-          name: string;
-          image?: string;
-        };
-      }>("assigneeId", "name image")
-      .lean();
+      const task = await Task.findById(taskId)
+        .populate<{
+          assigneeId: {
+            _id: mongoose.Types.ObjectId;
+            name: string;
+            image?: string;
+          };
+        }>("assigneeId", "name image")
+        .lean();
 
-    if (!task) return null;
+      if (!task) return null;
 
-    const assignee = task.assigneeId as {
-      _id: mongoose.Types.ObjectId;
-      name: string;
-      image?: string;
-    } | null;
+      const assignee = task.assigneeId as {
+        _id: mongoose.Types.ObjectId;
+        name: string;
+        image?: string;
+      } | null;
 
-    return {
-      _id: task._id.toString(),
-      projectId: task.projectId.toString(),
-      workspaceId: task.workspaceId.toString(),
-      title: task.title,
-      description: task.description,
-      status: task.status,
-      priority: task.priority,
-      assigneeId: assignee?._id.toString(),
-      assignee: assignee
-        ? {
-            _id: assignee._id.toString(),
-            name: assignee.name,
-            image: assignee.image,
-          }
-        : undefined,
-      createdBy: task.createdBy.toString(),
-      dueDate: task.dueDate?.toISOString(),
-      position: task.position,
-      createdAt: task.createdAt.toISOString(),
-      updatedAt: task.updatedAt.toISOString(),
-    };
-  } catch (error) {
-    console.error("Failed to fetch task:", error);
-    return null;
-  }
-});
+      return {
+        _id: task._id.toString(),
+        projectId: task.projectId.toString(),
+        workspaceId: task.workspaceId.toString(),
+        title: task.title,
+        description: task.description,
+        status: task.status,
+        priority: task.priority,
+        assigneeId: assignee?._id.toString(),
+        assignee: assignee
+          ? {
+              _id: assignee._id.toString(),
+              name: assignee.name,
+              image: assignee.image,
+            }
+          : undefined,
+        createdBy: task.createdBy.toString(),
+        dueDate: task.dueDate?.toISOString(),
+        position: task.position,
+        createdAt: task.createdAt.toISOString(),
+        updatedAt: task.updatedAt.toISOString(),
+      };
+    } catch (error) {
+      console.error("Failed to fetch task:", error);
+      return null;
+    }
+  },
+);
