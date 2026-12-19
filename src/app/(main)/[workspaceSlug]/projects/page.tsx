@@ -2,6 +2,7 @@ import { requireWorkspaceMember, hasPermission } from "@/lib/authorization";
 import { getProjectsByWorkspace } from "@/lib/dal/project";
 import ProjectCard from "@/components/projects/project-card";
 import CreateProjectDialog from "@/components/projects/create-project-dialog";
+import WorkspaceExportButtons from "@/components/analytics/workspace-export-buttons";
 import { FolderKanban } from "lucide-react";
 import EmptyState from "@/components/shared/empty-state";
 import type { MemberRole } from "@/lib/authorization";
@@ -56,6 +57,8 @@ export default async function ProjectsPage({ params, searchParams }: Props) {
           >
             {showArchived ? "Active projects" : "Archived"}
           </a>
+
+          <WorkspaceExportButtons workspaceSlug={workspaceSlug} />
 
           {canCreate && !showArchived && (
             <CreateProjectDialog workspaceSlug={workspaceSlug} />
