@@ -1,4 +1,5 @@
 import type { TaskItem } from "@/lib/dal/task";
+import type { WorkspaceTaskRow } from "@/lib/dal/export";
 
 const STATUS_LABELS: Record<TaskItem["status"], string> = {
   todo: "To Do",
@@ -59,4 +60,27 @@ export function buildTasksCsv(tasks: TaskItem[]): string {
   // dikhane ke liye BOM zaroori hai.
   const BOM = "\uFEFF";
   return BOM + [CSV_COLUMNS.join(","), ...rows].join("\r\n");
+}
+
+const WORKSPACE_CSV_COLUMNS = ["Project", ...CSV_COLUMNS] as const;
+
+// buildTasksCsv jaisa hi hai, bas ek extra "Project" column pehle - poori
+// workspace ke tasks ek file mein distinguish karne ke liye.
+export function buildWorkspaceTasksCsv(tasks: WorkspaceTaskRow[]): string {
+  const rows = tasks.map((task) => {
+    const fields = [
+      task.projectName,
+      task.title,
+      task.description ?? "",
+      STATUS_LABELS[task.status],
+      PRIORITY_LABELS[task.priority],
+      task.assignee?.name ?? "Unassigned",
+      formatDate(task.dueDate),
+      formatDate(task.createdAt),
+    ];
+    return fields.map(escapeCsvField).join(",");
+  });
+
+  const BOM = "\uFEFF";
+  return BOM + [WORKSPACE_CSV_COLUMNS.join(","), ...rows].join("\r\n");
 }
