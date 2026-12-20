@@ -13,6 +13,10 @@ export interface ITask extends Document {
   dueDate?: Date;
   position: number;
   completedAt?: Date | null;
+  recurrence?: {
+    frequency: "daily" | "weekly" | "monthly";
+  };
+  recurrenceOf?: mongoose.Types.ObjectId;
   blockedBy: mongoose.Types.ObjectId[];
   createdAt: Date;
   updatedAt: Date;
@@ -46,7 +50,7 @@ const TaskSchema = new Schema<ITask>(
       default: "todo",
     },
     priority: {
-      type: String, 
+      type: String,
       enum: ["low", "medium", "high", "urgent"],
       default: "medium",
     },
@@ -70,6 +74,16 @@ const TaskSchema = new Schema<ITask>(
       type: Date,
       default: null,
     },
+    recurrence: {
+      frequency: {
+        type: String,
+        enum: ["daily", "weekly", "monthly"],
+      },
+    },
+    recurrenceOf: {
+      type: Schema.Types.ObjectId,
+      ref: "Task",
+    },
     blockedBy: [
       {
         type: Schema.Types.ObjectId,
@@ -88,6 +102,7 @@ TaskSchema.index({ workspaceId: 1, assigneeId: 1 });
 TaskSchema.index({ workspaceId: 1, dueDate: 1 });
 TaskSchema.index({ projectId: 1, completedAt: 1 });
 TaskSchema.index({ title: "text", description: "text" });
+TaskSchema.index({ recurrenceOf: 1 }, { sparse: true });
 
 const Task: Model<ITask> =
   mongoose.models.Task || mongoose.model<ITask>("Task", TaskSchema);
