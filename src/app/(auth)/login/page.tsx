@@ -9,11 +9,11 @@ export const metadata: Metadata = {
 };
 
 type Props = {
-  searchParams: Promise<{ callbackUrl?: string }>;
+  searchParams: Promise<{ callbackUrl?: string; reset?: string }>;
 };
 
 export default async function LoginPage({ searchParams }: Props) {
-  const { callbackUrl } = await searchParams;
+  const { callbackUrl, reset } = await searchParams;
   const registerHref = callbackUrl
     ? `/register?callbackUrl=${encodeURIComponent(callbackUrl)}`
     : "/register";
@@ -26,10 +26,27 @@ export default async function LoginPage({ searchParams }: Props) {
         </p>
       </div>
 
+      {reset === "1" && (
+        <div
+          className="rounded-lg bg-green-100 px-4 py-3 text-sm text-green-700"
+          role="status"
+        >
+          Password updated. Please sign in with your new password.
+        </div>
+      )}
+
       <div className="bg-card border rounded-xl p-6 shadow-sm">
         <Suspense fallback={null}>
           <LoginForm />
         </Suspense>
+        <div className="mt-3 text-right">
+          <Link
+            href="/forgot-password"
+            className="text-xs text-muted-foreground hover:text-foreground hover:underline transition-colors"
+          >
+            Forgot password?
+          </Link>
+        </div>
       </div>
 
       <div className="text-center space-y-2">

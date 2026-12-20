@@ -10,6 +10,8 @@ export default auth((request) => {
     pathname === "/" ||
     pathname.startsWith("/login") ||
     pathname.startsWith("/register") ||
+    pathname.startsWith("/forgot-password") ||
+    pathname.startsWith("/reset-password") ||
     pathname.startsWith("/invite");
 
   const isAuthRoute =
