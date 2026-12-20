@@ -14,6 +14,7 @@ import Notification from "@/models/Notification";
 import Invitation from "@/models/Invitation";
 import PasswordResetToken from "@/models/PasswordResetToken";
 import ProjectTemplate from "@/models/ProjectTemplate";
+import SavedFilter from "@/models/SavedFilter";
 
 type Id = mongoose.Types.ObjectId;
 type WithId = { _id: Id };
@@ -33,6 +34,7 @@ export async function resetDb() {
     Invitation.deleteMany({}),
     PasswordResetToken.deleteMany({}),
     ProjectTemplate.deleteMany({}),
+    SavedFilter.deleteMany({}),
   ]);
 }
 

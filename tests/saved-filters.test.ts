@@ -1,0 +1,246 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { saveTaskFilter, deleteTaskFilter } from "@/actions/saved-filter";
+import { getTaskFilters } from "@/lib/dal/task";
+import SavedFilter from "@/models/SavedFilter";
+import { actAs, addMember, makeUser, makeWorkspace, resetDb } from "./helpers";
+
+beforeEach(async () => {
+  await resetDb();
+});
+
+describe("saveTaskFilter", () => {
+  it("saves a named view with filters and returns it from the DAL", async () => {
+    const alice = await makeUser("Alice");
+    const workspace = await makeWorkspace("ws-a", alice);
+    const bob = await makeUser("Bob");
+    await addMember(workspace, bob, "member");
+
+    actAs(alice);
+    const result = await saveTaskFilter("ws-a", {
+      name: "My urgent tasks",
+      status: "todo",
+      priority: "high",
+      assigneeId: bob._id.toString(),
+    });
+
+    expect(result.success).toBe(true);
+
+    const views = await getTaskFilters(
+      workspace._id.toString(),
+      alice._id.toString(),
+    );
+    expect(views).toHaveLength(1);
+    expect(views[0]).toMatchObject({
+      name: "My urgent tasks",
+      status: "todo",
+      priority: "high",
+      assigneeId: bob._id.toString(),
+    });
+  });
+
+  it("saves a view without any filters", async () => {
+    const alice = await makeUser("Alice");
+    await makeWorkspace("ws-a", alice);
+
+    actAs(alice);
+    const result = await saveTaskFilter("ws-a", { name: "Show everything" });
+
+    expect(result.success).toBe(true);
+    expect(await SavedFilter.countDocuments()).toBe(1);
+  });
+
+  it("rejects duplicate names for the same user", async () => {
+    const alice = await makeUser("Alice");
+    await makeWorkspace("ws-a", alice);
+
+    actAs(alice);
+    await saveTaskFilter("ws-a", { name: "My view", status: "todo" });
+    const duplicate = await saveTaskFilter("ws-a", {
+      name: "My view",
+      priority: "low",
+    });
+
+    expect(duplicate.success).toBe(false);
+    expect(duplicate.error).toMatch(/already exists/i);
+    expect(await SavedFilter.countDocuments()).toBe(1);
+  });
+
+  it("allows the same name for different users", async () => {
+    const alice = await makeUser("Alice");
+    const workspace = await makeWorkspace("ws-a", alice);
+    const bob = await makeUser("Bob");
+    await addMember(workspace, bob, "member");
+
+    actAs(alice);
+    const aliceSave = await saveTaskFilter("ws-a", { name: "My view" });
+
+    actAs(bob);
+    const bobSave = await saveTaskFilter("ws-a", { name: "My view" });
+
+    expect(aliceSave.success).toBe(true);
+    expect(bobSave.success).toBe(true);
+    expect(await SavedFilter.countDocuments()).toBe(2);
+  });
+
+  it("rejects empty or oversized names", async () => {
+    const alice = await makeUser("Alice");
+    await makeWorkspace("ws-a", alice);
+
+    actAs(alice);
+    const empty = await saveTaskFilter("ws-a", { name: "" });
+    const oversized = await saveTaskFilter("ws-a", { name: "x".repeat(51) });
+
+    expect(empty.success).toBe(false);
+    expect(oversized.success).toBe(false);
+  });
+
+  it("rejects invalid filter values", async () => {
+    const alice = await makeUser("Alice");
+    await makeWorkspace("ws-a", alice);
+
+    actAs(alice);
+    const badStatus = await saveTaskFilter("ws-a", {
+      name: "Bad",
+      status: "bogus" as never,
+    });
+    const badAssignee = await saveTaskFilter("ws-a", {
+      name: "Bad",
+      assigneeId: "not-an-id",
+    });
+
+    expect(badStatus.success).toBe(false);
+    expect(badAssignee.success).toBe(false);
+  });
+
+  it("rejects a non-member assignee but accepts a member", async () => {
+    const alice = await makeUser("Alice");
+    const workspace = await makeWorkspace("ws-a", alice);
+    const bob = await makeUser("Bob");
+    const carol = await makeUser("Carol");
+
+    actAs(alice);
+    const nonMember = await saveTaskFilter("ws-a", {
+      name: "Bad assignee",
+      assigneeId: carol._id.toString(),
+    });
+    expect(nonMember.success).toBe(false);
+    expect(nonMember.error).toMatch(/member/i);
+
+    await addMember(workspace, bob, "member");
+
+    actAs(alice);
+    const memberSave = await saveTaskFilter("ws-a", {
+      name: "Good assignee",
+      assigneeId: bob._id.toString(),
+    });
+    expect(memberSave.success).toBe(true);
+  });
+
+  it("rejects non-members of the workspace", async () => {
+    const alice = await makeUser("Alice");
+    await makeWorkspace("ws-a", alice);
+    const bob = await makeUser("Bob");
+
+    actAs(bob);
+    const result = await saveTaskFilter("ws-a", { name: "Intrusion" });
+
+    expect(result.success).toBe(false);
+    expect(await SavedFilter.countDocuments()).toBe(0);
+  });
+});
+
+describe("deleteTaskFilter", () => {
+  it("deletes the user's own view", async () => {
+    const alice = await makeUser("Alice");
+    await makeWorkspace("ws-a", alice);
+
+    actAs(alice);
+    await saveTaskFilter("ws-a", { name: "Doomed", status: "todo" });
+    const saved = await SavedFilter.findOne({ name: "Doomed" }).lean();
+
+    const result = await deleteTaskFilter("ws-a", saved!._id.toString());
+
+    expect(result.success).toBe(true);
+    expect(await SavedFilter.countDocuments()).toBe(0);
+  });
+
+  it("cannot delete another user's view", async () => {
+    const alice = await makeUser("Alice");
+    const workspace = await makeWorkspace("ws-a", alice);
+    const bob = await makeUser("Bob");
+    await addMember(workspace, bob, "member");
+
+    actAs(alice);
+    await saveTaskFilter("ws-a", { name: "Alice's view" });
+    const aliceView = await SavedFilter.findOne({
+      name: "Alice's view",
+    }).lean();
+
+    actAs(bob);
+    const result = await deleteTaskFilter("ws-a", aliceView!._id.toString());
+
+    expect(result.success).toBe(false);
+    expect(result.error).toBe("View not found");
+    expect(await SavedFilter.exists({ _id: aliceView!._id })).not.toBeNull();
+  });
+
+  it("rejects an invalid filter ID", async () => {
+    const alice = await makeUser("Alice");
+    await makeWorkspace("ws-a", alice);
+
+    actAs(alice);
+    const result = await deleteTaskFilter("ws-a", "not-an-id");
+
+    expect(result.success).toBe(false);
+  });
+});
+
+describe("getTaskFilters scoping", () => {
+  it("returns only the requesting user's views for that workspace", async () => {
+    const alice = await makeUser("Alice");
+    const workspace = await makeWorkspace("ws-a", alice);
+    const bob = await makeUser("Bob");
+    await addMember(workspace, bob, "member");
+
+    actAs(alice);
+    await saveTaskFilter("ws-a", { name: "Alice view" });
+
+    actAs(bob);
+    await saveTaskFilter("ws-a", { name: "Bob view" });
+
+    const aliceViews = await getTaskFilters(
+      workspace._id.toString(),
+      alice._id.toString(),
+    );
+    const bobViews = await getTaskFilters(
+      workspace._id.toString(),
+      bob._id.toString(),
+    );
+
+    expect(aliceViews).toHaveLength(1);
+    expect(aliceViews[0].name).toBe("Alice view");
+    expect(bobViews).toHaveLength(1);
+    expect(bobViews[0].name).toBe("Bob view");
+  });
+
+  it("views do not leak across workspaces", async () => {
+    const alice = await makeUser("Alice");
+    const wsA = await makeWorkspace("ws-a", alice);
+    const wsB = await makeWorkspace("ws-b", alice);
+
+    actAs(alice);
+    await saveTaskFilter("ws-a", { name: "Workspace A view" });
+
+    const bViews = await getTaskFilters(
+      wsB._id.toString(),
+      alice._id.toString(),
+    );
+    const aViews = await getTaskFilters(
+      wsA._id.toString(),
+      alice._id.toString(),
+    );
+
+    expect(bViews).toHaveLength(0);
+    expect(aViews).toHaveLength(1);
+  });
+});
