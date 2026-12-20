@@ -23,6 +23,7 @@ import { createNotification } from "@/lib/notifications";
 import { safeAction } from "@/lib/errors";
 import {
   findProjectInWorkspace,
+  findTaskInWorkspace,
   validateAssignee,
 } from "@/lib/resource-access";
 import { deleteTasksWithRelated } from "@/lib/cascade";
@@ -33,6 +34,8 @@ interface TaskActionResult {
   error?: string;
   taskId?: string;
 }
+
+const MAX_DEPENDENCIES = 20;
 
 function revalidateProject(workspaceSlug: string, projectId: string) {
   revalidatePath(`/${workspaceSlug}/projects/${projectId}`, "layout");
@@ -75,7 +78,10 @@ export async function createTask(
       return { success: false, error: result.error.issues[0].message };
     }
 
-    const project = await findProjectInWorkspace(projectId, membership.workspaceId);
+    const project = await findProjectInWorkspace(
+      projectId,
+      membership.workspaceId,
+    );
     if (!project) throw new Error("NOT_FOUND");
     if (project.status === "archived") {
       return { success: false, error: "This project is archived" };
@@ -145,7 +151,11 @@ export async function updateTask(
   data: UpdateTaskInput,
 ): Promise<TaskActionResult> {
   return safeAction(async () => {
-    const { task, userId, role } = await verifyTaskAccess(taskId, workspaceSlug, "update");
+    const { task, userId, role } = await verifyTaskAccess(
+      taskId,
+      workspaceSlug,
+      "update",
+    );
 
     const result = updateTaskSchema.safeParse(data);
     if (!result.success) {
@@ -153,7 +163,8 @@ export async function updateTask(
     }
 
     if (result.data.assigneeId !== undefined) {
-      const changed = (task.assigneeId?.toString() ?? "") !== result.data.assigneeId;
+      const changed =
+        (task.assigneeId?.toString() ?? "") !== result.data.assigneeId;
       if (changed) {
         const assigneeError = await validateAssignee({
           userId,
@@ -340,6 +351,164 @@ export async function updateTaskPositions(
     } catch (error) {
       console.error("Position update error:", error);
       return { success: false, error: "Could not save task positions" };
+    }
+  });
+}
+
+export async function addTaskDependency(
+  workspaceSlug: string,
+  taskId: string,
+  dependencyId: string,
+): Promise<TaskActionResult> {
+  return safeAction(async () => {
+    const { task, userId } = await verifyTaskAccess(
+      taskId,
+      workspaceSlug,
+      "update",
+    );
+
+    if (!mongoose.isValidObjectId(dependencyId)) {
+      return { success: false, error: "Invalid dependency" };
+    }
+
+    if (dependencyId === taskId) {
+      return { success: false, error: "A task cannot depend on itself" };
+    }
+
+    const existing = (task.blockedBy ?? []).map((id) => id.toString());
+
+    if (existing.includes(dependencyId)) {
+      return { success: false, error: "This dependency already exists" };
+    }
+
+    if (existing.length >= MAX_DEPENDENCIES) {
+      return {
+        success: false,
+        error: `A task can have at most ${MAX_DEPENDENCIES} dependencies`,
+      };
+    }
+
+    try {
+      await connectDB();
+
+      const dependency = await findTaskInWorkspace(
+        dependencyId,
+        task.workspaceId.toString(),
+      );
+
+      if (
+        !dependency ||
+        dependency.projectId.toString() !== task.projectId.toString()
+      ) {
+        return {
+          success: false,
+          error: "Dependency must be a task in the same project",
+        };
+      }
+
+      const projectTasks = await Task.find({ projectId: task.projectId })
+        .select("blockedBy")
+        .lean();
+
+      const blockedByMap = new Map(
+        projectTasks.map((t) => [
+          t._id.toString(),
+          (t.blockedBy ?? []).map((id) => id.toString()),
+        ]),
+      );
+
+      const visited = new Set<string>();
+      const queue = [dependencyId];
+
+      while (queue.length > 0) {
+        const current = queue.shift()!;
+        if (current === taskId) {
+          return {
+            success: false,
+            error: "This would create a circular dependency",
+          };
+        }
+        for (const dep of blockedByMap.get(current) ?? []) {
+          if (!visited.has(dep)) {
+            visited.add(dep);
+            queue.push(dep);
+          }
+        }
+      }
+
+      await Task.findByIdAndUpdate(taskId, {
+        $addToSet: { blockedBy: dependencyId },
+      });
+
+      await logActivity(
+        task.workspaceId.toString(),
+        task.projectId.toString(),
+        taskId,
+        userId,
+        "dependency_added",
+        { dependencyTitle: dependency.title },
+      );
+
+      revalidateProject(workspaceSlug, task.projectId.toString());
+      scheduleProjectBroadcast(task.projectId.toString());
+
+      return { success: true };
+    } catch (error) {
+      console.error("Task dependency add error:", error);
+      return { success: false, error: "Could not add dependency" };
+    }
+  });
+}
+
+export async function removeTaskDependency(
+  workspaceSlug: string,
+  taskId: string,
+  dependencyId: string,
+): Promise<TaskActionResult> {
+  return safeAction(async () => {
+    const { task, userId } = await verifyTaskAccess(
+      taskId,
+      workspaceSlug,
+      "update",
+    );
+
+    if (!mongoose.isValidObjectId(dependencyId)) {
+      return { success: false, error: "Invalid dependency" };
+    }
+
+    const existing = (task.blockedBy ?? []).map((id) => id.toString());
+
+    if (!existing.includes(dependencyId)) {
+      return { success: false, error: "This dependency does not exist" };
+    }
+
+    try {
+      await connectDB();
+
+      const dependency = await Task.findById(dependencyId)
+        .select("title")
+        .lean();
+
+      await Task.findByIdAndUpdate(taskId, {
+        $pull: { blockedBy: dependencyId },
+      });
+
+      await logActivity(
+        task.workspaceId.toString(),
+        task.projectId.toString(),
+        taskId,
+        userId,
+        "dependency_removed",
+        { dependencyTitle: dependency?.title },
+      );
+
+      revalidateProject(workspaceSlug, task.projectId.toString());
+      scheduleProjectBroadcast(task.projectId.toString());
+
+      return { success: true };
+    } catch (error) {
+      console.error("Task dependency remove error:", error);
+      return { success: false, error: "Could not remove dependency" };
     }
   });
 }
