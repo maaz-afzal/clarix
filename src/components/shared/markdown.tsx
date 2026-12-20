@@ -1,8 +1,9 @@
 import ReactMarkdown, { type Components } from "react-markdown";
 
-interface CommentMarkdownProps {
+interface MarkdownContentProps {
   content: string;
 }
+
 const components: Components = {
   p: ({ children }) => <p className="text-sm leading-relaxed">{children}</p>,
   strong: ({ children }) => (
@@ -43,7 +44,7 @@ const components: Components = {
   ),
 };
 
-export default function CommentMarkdown({ content }: CommentMarkdownProps) {
+export default function MarkdownContent({ content }: MarkdownContentProps) {
   return (
     <div className="space-y-2">
       <ReactMarkdown components={components}>{content}</ReactMarkdown>

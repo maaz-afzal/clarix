@@ -15,7 +15,7 @@ import {
 import type { CommentItem } from "@/lib/dal/comments";
 import EmptyState from "@/components/shared/empty-state";
 import UserAvatar from "@/components/shared/user-avatar";
-import CommentMarkdown from "@/components/tasks/comment-markdown";
+import MarkdownContent from "@/components/shared/markdown";
 import CommentAttachments from "@/components/tasks/comment-attachments";
 import CommentEditor, {
   type CommentEditorHandle,
@@ -267,7 +267,7 @@ export default function CommentSection({
                       </button>
                     )}
                   </div>
-                  <CommentMarkdown content={comment.content} />
+                  <MarkdownContent content={comment.content} />
                   <CommentAttachments attachments={comment.attachments} />
                 </div>
               </div>
