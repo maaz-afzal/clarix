@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useTransition, useOptimistic } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { Plus, X, ClipboardList, Trash2, Lock } from "lucide-react";
+import { Plus, X, ClipboardList, Trash2, Lock, RefreshCw } from "lucide-react";
 import toast from "react-hot-toast";
 import { cn, formatDate, isTaskBlocked } from "@/lib/utils";
 import {
@@ -592,6 +592,14 @@ export default function TaskListView({
                               Blocked
                             </span>
                           )}
+                          {task.recurrence && (
+                            <span
+                              className="shrink-0 text-muted-foreground"
+                              title={`Repeats ${task.recurrence.frequency}`}
+                            >
+                              <RefreshCw className="w-3 h-3" aria-hidden="true" />
+                            </span>
+                          )}
                         </div>
                         {task.description && (
                           <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">
@@ -715,6 +723,14 @@ export default function TaskListView({
                           >
                             <Lock className="w-3 h-3" aria-hidden="true" />
                             Blocked
+                          </span>
+                        )}
+                        {task.recurrence && (
+                          <span
+                            className="shrink-0 text-muted-foreground"
+                            title={`Repeats ${task.recurrence.frequency}`}
+                          >
+                            <RefreshCw className="w-3 h-3" aria-hidden="true" />
                           </span>
                         )}
                       </div>

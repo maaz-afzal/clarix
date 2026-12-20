@@ -22,6 +22,13 @@ const PRIORITY_OPTIONS = [
   { value: "urgent", label: "Urgent" },
 ];
 
+const RECURRENCE_OPTIONS = [
+  { value: "none", label: "Does not repeat" },
+  { value: "daily", label: "Daily" },
+  { value: "weekly", label: "Weekly" },
+  { value: "monthly", label: "Monthly" },
+];
+
 interface TaskEditSidebarProps {
   task: TaskItem;
   members: MemberWithUser[];
@@ -37,15 +44,22 @@ export default function TaskEditSidebar({
   const [isPending, startTransition] = useTransition();
   const [localValues, setLocalValues] = useState<Partial<UpdateTaskInput>>({});
 
-  const getValue = (field: keyof UpdateTaskInput) => {
+  const getValue = (field: keyof UpdateTaskInput): string => {
     const local = localValues[field];
-    if (local !== undefined) return local;
+    if (typeof local === "string") return local;
     switch (field) {
-      case "status": return task.status;
-      case "priority": return task.priority;
-      case "assigneeId": return task.assigneeId ?? "";
-      case "dueDate": return task.dueDate ? new Date(task.dueDate).toISOString().split("T")[0] : "";
-      default: return "";
+      case "status":
+        return task.status;
+      case "priority":
+        return task.priority;
+      case "assigneeId":
+        return task.assigneeId ?? "";
+      case "dueDate":
+        return task.dueDate
+          ? new Date(task.dueDate).toISOString().split("T")[0]
+          : "";
+      default:
+        return "";
     }
   };
 
@@ -66,11 +80,28 @@ export default function TaskEditSidebar({
     });
   }
 
+  function handleRecurrenceChange(value: string) {
+    const recurrence =
+      value === "none" ? null : (value as "daily" | "weekly" | "monthly");
+
+    startTransition(async () => {
+      const result = await updateTask(workspaceSlug, task._id, {
+        recurrence,
+      });
+      if (!result.success) {
+        toast.error(result.error ?? "Could not update task");
+      }
+    });
+  }
+
   return (
     <div className="space-y-4 text-sm">
       {/* Status */}
       <div className="space-y-1.5">
-        <label htmlFor={`${uid}-status`} className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+        <label
+          htmlFor={`${uid}-status`}
+          className="text-xs font-medium text-muted-foreground uppercase tracking-wide"
+        >
           Status
         </label>
         <select
@@ -91,7 +122,10 @@ export default function TaskEditSidebar({
       {/* Priority */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <label htmlFor={`${uid}-priority`} className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+          <label
+            htmlFor={`${uid}-priority`}
+            className="text-xs font-medium text-muted-foreground uppercase tracking-wide"
+          >
             Priority
           </label>
           <PrioritySuggester
@@ -119,7 +153,10 @@ export default function TaskEditSidebar({
 
       {/* Assignee */}
       <div className="space-y-1.5">
-        <label htmlFor={`${uid}-assignee`} className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+        <label
+          htmlFor={`${uid}-assignee`}
+          className="text-xs font-medium text-muted-foreground uppercase tracking-wide"
+        >
           Assignee
         </label>
         <select
@@ -140,7 +177,10 @@ export default function TaskEditSidebar({
 
       {/* Due Date */}
       <div className="space-y-1.5">
-        <label htmlFor={`${uid}-due`} className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+        <label
+          htmlFor={`${uid}-due`}
+          className="text-xs font-medium text-muted-foreground uppercase tracking-wide"
+        >
           Due Date
         </label>
         <input
@@ -151,6 +191,29 @@ export default function TaskEditSidebar({
           onChange={(e) => onFieldChange("dueDate", e.target.value)}
           className="w-full px-3 py-2 border rounded-lg text-sm bg-background disabled:opacity-50"
         />
+      </div>
+
+      {/* Repeat */}
+      <div className="space-y-1.5">
+        <label
+          htmlFor={`${uid}-recurrence`}
+          className="text-xs font-medium text-muted-foreground uppercase tracking-wide"
+        >
+          Repeat
+        </label>
+        <select
+          id={`${uid}-recurrence`}
+          value={task.recurrence?.frequency ?? "none"}
+          disabled={isPending}
+          onChange={(e) => handleRecurrenceChange(e.target.value)}
+          className="w-full px-3 py-2 border rounded-lg text-sm bg-background disabled:opacity-50"
+        >
+          {RECURRENCE_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
       </div>
 
       {isPending && <p className="text-xs text-muted-foreground">Saving...</p>}

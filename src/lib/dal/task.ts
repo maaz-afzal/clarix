@@ -21,6 +21,9 @@ export interface TaskItem {
   createdBy: string;
   dueDate?: string;
   position: number;
+  recurrence?: {
+    frequency: "daily" | "weekly" | "monthly";
+  };
   blockedBy: {
     _id: string;
     title: string;
@@ -55,6 +58,9 @@ type LeanTaskDoc = {
   createdBy: mongoose.Types.ObjectId;
   dueDate?: Date;
   position: number;
+  recurrence?: {
+    frequency: "daily" | "weekly" | "monthly";
+  };
   createdAt: Date;
   updatedAt: Date;
 };
@@ -84,6 +90,9 @@ function toTaskItem(task: LeanTaskDoc): TaskItem {
     createdBy: task.createdBy.toString(),
     dueDate: task.dueDate?.toISOString(),
     position: task.position,
+    recurrence: task.recurrence
+      ? { frequency: task.recurrence.frequency }
+      : undefined,
     createdAt: task.createdAt.toISOString(),
     updatedAt: task.updatedAt.toISOString(),
   };

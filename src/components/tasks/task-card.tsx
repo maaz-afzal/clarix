@@ -7,6 +7,7 @@ import {
   Calendar,
   AlertCircle,
   Lock,
+  RefreshCw,
   Trash2,
   Pencil,
   GripVertical,
@@ -185,6 +186,16 @@ export default function TaskCard({
             >
               <Lock className="w-3 h-3" aria-hidden="true" />
               Blocked
+            </span>
+          )}
+
+          {/* Recurring task */}
+          {task.recurrence && (
+            <span
+              className="flex items-center text-muted-foreground"
+              title={`Repeats ${task.recurrence.frequency}`}
+            >
+              <RefreshCw className="w-3 h-3" aria-hidden="true" />
             </span>
           )}
         </div>
