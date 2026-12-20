@@ -47,6 +47,11 @@ export async function deleteTasksWithRelated(
     await Attachment.deleteMany({ taskId: { $in: taskIds } });
   }
 
+  await Task.updateMany(
+    { blockedBy: { $in: taskIds } },
+    { $pull: { blockedBy: { $in: taskIds } } },
+  );
+
   await Task.deleteMany({ _id: { $in: taskIds } });
 }
 
