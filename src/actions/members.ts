@@ -12,7 +12,7 @@ import {
   updateMemberRoleSchema,
 } from "@/lib/validations/members";
 import mongoose from "mongoose";
-import { safeAction } from "@/lib/errors";
+import { safeAction, ERROR_MESSAGES } from "@/lib/errors";
 import { siteConfig } from "@/lib/site";
 import { auth } from "@/lib/auth";
 import { after } from "next/server";
@@ -20,6 +20,7 @@ import { createNotification } from "@/lib/notifications";
 import { sendNotificationEmail } from "@/lib/email";
 import { logActivity } from "@/lib/activity-log";
 import { scheduleWorkspaceBroadcast } from "@/lib/pusher";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 interface ActionResult {
   success: boolean;
@@ -35,6 +36,13 @@ export async function inviteMember(
       workspaceSlug,
       "member_invite",
     );
+
+    // Invitations asli emails bhejte hain (Resend quota) — per-user hourly
+    // limit. 20/hr ek chhoti team ke onboarding ke liye kaafi hain.
+    const rateLimit = checkRateLimit(`invite:${userId}`, 20, 60 * 60 * 1000);
+    if (!rateLimit.allowed) {
+      return { success: false, error: ERROR_MESSAGES.RATE_LIMITED };
+    }
 
     const result = inviteMemberSchema.safeParse(data);
     if (!result.success) {

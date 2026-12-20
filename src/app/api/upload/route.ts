@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { uploadFile } from "@/lib/cloudinary";
+import { checkRateLimit } from "@/lib/rate-limit";
 import connectDB from "@/lib/db";
 import Attachment from "@/models/Attachment";
 import Comment from "@/models/Comment";
@@ -73,6 +74,25 @@ export async function POST(request: NextRequest) {
     const session = await auth();
     if (!session?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const limit = checkRateLimit(
+      `upload:${session.user.id}`,
+      20,
+      5 * 60 * 1000,
+    );
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: "Too many uploads. Please try again later." },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(
+              Math.ceil((limit.resetAt - Date.now()) / 1000),
+            ),
+          },
+        },
+      );
     }
 
     const formData = await request.formData();

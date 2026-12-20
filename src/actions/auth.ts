@@ -2,6 +2,7 @@
 
 import crypto from "crypto";
 import { after } from "next/server";
+import { headers } from "next/headers";
 import bcrypt from "bcryptjs";
 import connectDB from "@/lib/db";
 import User from "@/models/User";
@@ -45,6 +46,17 @@ export async function registerUser(
   }
 
   const { name, email, password } = result.data;
+
+  const headerList = await headers();
+  const forwarded = headerList.get("x-forwarded-for");
+  const ip = forwarded?.split(",")[0].trim() || headerList.get("x-real-ip");
+
+  if (ip) {
+    const limit = checkRateLimit(`register:${ip}`, 10, 60 * 60 * 1000);
+    if (!limit.allowed) {
+      return { success: false, error: ERROR_MESSAGES.RATE_LIMITED };
+    }
+  }
 
   try {
     await connectDB();

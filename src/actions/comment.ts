@@ -11,7 +11,8 @@ import { createNotification } from "@/lib/notifications";
 import { getWorkspaceMembers } from "@/lib/dal/members";
 import { parseMentions } from "@/lib/mentions";
 import { logActivity } from "@/lib/activity-log";
-import { safeAction } from "@/lib/errors";
+import { safeAction, ERROR_MESSAGES } from "@/lib/errors";
+import { checkRateLimit } from "@/lib/rate-limit";
 import {
   findTaskInWorkspace,
   findCommentInWorkspace,
@@ -33,6 +34,11 @@ export async function addComment(
       workspaceSlug,
       "comment_create",
     );
+
+    const rateLimit = checkRateLimit(`comment:${userId}`, 20, 5 * 60 * 1000);
+    if (!rateLimit.allowed) {
+      return { success: false, error: ERROR_MESSAGES.RATE_LIMITED };
+    }
 
     const result = createCommentSchema.safeParse(data);
     if (!result.success) {
