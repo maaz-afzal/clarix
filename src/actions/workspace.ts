@@ -21,6 +21,7 @@ import Comment from "@/models/Comment";
 import Attachment from "@/models/Attachment";
 import { Types } from "mongoose";
 import { safeAction } from "@/lib/errors";
+import { seedSampleProject } from "@/lib/sample-project";
 
 interface CreateWorkspaceResult {
   success: boolean;
@@ -73,6 +74,17 @@ export async function createWorkspace(
         userId: user.id,
         role: "owner",
       });
+
+      if (result.data.withSampleProject) {
+        try {
+          await seedSampleProject({
+            workspaceId: workspace._id.toString(),
+            userId: user.id,
+          });
+        } catch (error) {
+          console.error("Sample project seeding error:", error);
+        }
+      }
 
       return { success: true, slug: workspace.slug };
     } catch (error) {
