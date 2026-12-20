@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { MoreHorizontal, Pencil, Archive, Trash2, RotateCcw } from "lucide-react";
+import { MoreHorizontal, Pencil, Archive, Trash2, RotateCcw, Copy } from "lucide-react";
 import { archiveProject, deleteProject, restoreProject } from "@/actions/project";
 import { notifyResult } from "@/lib/notify";
 import EditProjectDialog from "./edit-project-dialog";
+import SaveTemplateDialog from "./save-template-dialog";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -29,6 +30,7 @@ export default function ProjectCardActions({
   project,
 }: ProjectCardActionsProps) {
   const [editOpen, setEditOpen] = useState(false);
+  const [templateOpen, setTemplateOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const isArchived = project.status === "archived";
@@ -75,6 +77,14 @@ export default function ProjectCardActions({
             Edit
           </DropdownMenuItem>
 
+          <DropdownMenuItem
+            onClick={() => setTemplateOpen(true)}
+            className="flex items-center gap-2"
+          >
+            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+            Save as template
+          </DropdownMenuItem>
+
           {isArchived ? (
             <DropdownMenuItem onClick={handleRestore} className="flex items-center gap-2">
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -104,6 +114,13 @@ export default function ProjectCardActions({
         project={project}
         isOpen={editOpen}
         onClose={() => setEditOpen(false)}
+      />
+
+      <SaveTemplateDialog
+        workspaceSlug={workspaceSlug}
+        project={project}
+        isOpen={templateOpen}
+        onClose={() => setTemplateOpen(false)}
       />
     </>
   );

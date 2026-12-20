@@ -1,7 +1,11 @@
 import { requireWorkspaceMember, hasPermission } from "@/lib/authorization";
-import { getProjectsByWorkspace } from "@/lib/dal/project";
+import {
+  getProjectsByWorkspace,
+  getProjectTemplates,
+} from "@/lib/dal/project";
 import ProjectCard from "@/components/projects/project-card";
 import CreateProjectDialog from "@/components/projects/create-project-dialog";
+import TemplateCard from "@/components/projects/template-card";
 import WorkspaceExportButtons from "@/components/analytics/workspace-export-buttons";
 import { FolderKanban } from "lucide-react";
 import EmptyState from "@/components/shared/empty-state";
@@ -32,10 +36,13 @@ export default async function ProjectsPage({ params, searchParams }: Props) {
 
   const showArchived = archived === "true";
 
-  const projects = await getProjectsByWorkspace(
-    membership.workspaceId,
-    showArchived ? "archived" : "active",
-  );
+  const [projects, templates] = await Promise.all([
+    getProjectsByWorkspace(
+      membership.workspaceId,
+      showArchived ? "archived" : "active",
+    ),
+    getProjectTemplates(membership.workspaceId),
+  ]);
 
   return (
     <div className="p-6 space-y-6">
@@ -61,7 +68,7 @@ export default async function ProjectsPage({ params, searchParams }: Props) {
           <WorkspaceExportButtons workspaceSlug={workspaceSlug} />
 
           {canCreate && !showArchived && (
-            <CreateProjectDialog workspaceSlug={workspaceSlug} />
+            <CreateProjectDialog workspaceSlug={workspaceSlug} templates={templates} />
           )}
         </div>
       </div>
@@ -88,6 +95,22 @@ export default async function ProjectsPage({ params, searchParams }: Props) {
               canManage={canManage}
             />
           ))}
+        </div>
+      )}
+
+      {templates.length > 0 && (
+        <div className="space-y-3">
+          <h2 className="text-lg font-semibold tracking-tight">Templates</h2>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {templates.map((template) => (
+              <TemplateCard
+                key={template._id}
+                workspaceSlug={workspaceSlug}
+                template={template}
+                canManage={canManage}
+              />
+            ))}
+          </div>
         </div>
       )}
     </div>

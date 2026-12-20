@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
@@ -10,6 +10,7 @@ import {
   type CreateProjectInput,
 } from "@/lib/validations/project";
 import { createProject } from "@/actions/project";
+import { createProjectFromTemplate } from "@/actions/project-template";
 
 const PROJECT_COLORS = [
   "#6366f1",
@@ -22,17 +23,27 @@ const PROJECT_COLORS = [
   "#14b8a6",
 ];
 
+export interface TemplateOption {
+  _id: string;
+  name: string;
+  description?: string;
+  color: string;
+}
+
 interface CreateProjectFormProps {
   workspaceSlug: string;
+  templates: TemplateOption[];
   onSuccess?: () => void;
 }
 
 export default function CreateProjectForm({
   workspaceSlug,
+  templates,
   onSuccess,
 }: CreateProjectFormProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [selectedTemplateId, setSelectedTemplateId] = useState("");
 
   const {
     register,
@@ -52,7 +63,12 @@ export default function CreateProjectForm({
 
   function onSubmit(data: CreateProjectInput) {
     startTransition(async () => {
-      const result = await createProject(workspaceSlug, data);
+      const result = selectedTemplateId
+        ? await createProjectFromTemplate(workspaceSlug, {
+            templateId: selectedTemplateId,
+            ...data,
+          })
+        : await createProject(workspaceSlug, data);
 
       if (!result.success) {
         toast.error(result.error || "Something went wrong");
@@ -61,6 +77,7 @@ export default function CreateProjectForm({
 
       toast.success("Project Created!");
       reset();
+      setSelectedTemplateId("");
       onSuccess?.();
       router.refresh();
     });
@@ -68,6 +85,48 @@ export default function CreateProjectForm({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      {/* Template (optional) */}
+      {templates.length > 0 && (
+        <div className="space-y-1.5">
+          <label htmlFor="template" className="text-sm font-medium">
+            Start from template{" "}
+            <span className="text-muted-foreground font-normal">
+              (optional)
+            </span>
+          </label>
+          <select
+            id="template"
+            value={selectedTemplateId}
+            onChange={(e) => {
+              const id = e.target.value;
+              setSelectedTemplateId(id);
+
+              const template = templates.find((t) => t._id === id);
+              if (template) {
+                setValue("name", template.name);
+                setValue("description", template.description ?? "");
+                setValue("color", template.color);
+              }
+            }}
+            disabled={isPending}
+            className="w-full px-3 py-2 border rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-50"
+          >
+            <option value="">Blank project</option>
+            {templates.map((template) => (
+              <option key={template._id} value={template._id}>
+                {template.name}
+              </option>
+            ))}
+          </select>
+          {selectedTemplateId && (
+            <p className="text-xs text-muted-foreground">
+              Fields are prefilled from the template — edit them before
+              creating. The template&apos;s task structure will be copied.
+            </p>
+          )}
+        </div>
+      )}
+
       {/* Project Name */}
       <div className="space-y-1.5">
         <label htmlFor="name" className="text-sm font-medium">

@@ -10,14 +10,18 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import CreateProjectForm from "./create-project-form";
+import CreateProjectForm, {
+  type TemplateOption,
+} from "./create-project-form";
 
 interface CreateProjectDialogProps {
   workspaceSlug: string;
+  templates: TemplateOption[];
 }
 
 export default function CreateProjectDialog({
   workspaceSlug,
+  templates,
 }: CreateProjectDialogProps) {
   const [open, setOpen] = useState(false);
 
@@ -43,6 +47,7 @@ export default function CreateProjectDialog({
 
         <CreateProjectForm
           workspaceSlug={workspaceSlug}
+          templates={templates}
           onSuccess={() => setOpen(false)}
         />
       </DialogContent>
