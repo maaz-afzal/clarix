@@ -15,8 +15,12 @@ import { ERROR_MESSAGES } from "@/lib/errors";
 import {
   createTaskSchema,
   updateTaskSchema,
+  bulkUpdateTasksSchema,
+  bulkDeleteTasksSchema,
   type CreateTaskInput,
   type UpdateTaskInput,
+  type BulkUpdateTasksInput,
+  type BulkDeleteTasksInput,
 } from "@/lib/validations/task";
 import mongoose from "mongoose";
 import { createNotification } from "@/lib/notifications";
@@ -509,6 +513,170 @@ export async function removeTaskDependency(
     } catch (error) {
       console.error("Task dependency remove error:", error);
       return { success: false, error: "Could not remove dependency" };
+    }
+  });
+}
+
+export async function bulkUpdateTasks(
+  workspaceSlug: string,
+  data: BulkUpdateTasksInput,
+): Promise<TaskActionResult> {
+  return safeAction(async () => {
+    const { userId, membership } = await verifyWorkspaceMember(workspaceSlug);
+    const role = membership.role as MemberRole;
+
+    const result = bulkUpdateTasksSchema.safeParse(data);
+    if (!result.success) {
+      return { success: false, error: result.error.issues[0].message };
+    }
+
+    const { taskIds, status, priority, assigneeId } = result.data;
+    const uniqueIds = [...new Set(taskIds)];
+
+    if (assigneeId !== undefined) {
+      const assigneeError = await validateAssignee({
+        userId,
+        role,
+        workspaceId: membership.workspaceId,
+        assigneeId: assigneeId || undefined,
+      });
+      if (assigneeError) return { success: false, error: assigneeError };
+    }
+
+    try {
+      await connectDB();
+
+      const tasks = await Task.find({
+        _id: { $in: uniqueIds },
+        workspaceId: new mongoose.Types.ObjectId(membership.workspaceId),
+      })
+        .select(
+          "title status completedAt assigneeId projectId workspaceId createdBy",
+        )
+        .lean();
+
+      if (tasks.length !== uniqueIds.length) {
+        return { success: false, error: "One or more tasks were not found" };
+      }
+
+      for (const task of tasks) {
+        if (!canModifyTask(task, userId, role)) {
+          return { success: false, error: ERROR_MESSAGES.FORBIDDEN };
+        }
+      }
+
+      const baseUpdate: Record<string, unknown> = {};
+      if (status !== undefined) baseUpdate.status = status;
+      if (priority !== undefined) baseUpdate.priority = priority;
+      if (assigneeId !== undefined) {
+        baseUpdate.assigneeId = assigneeId
+          ? new mongoose.Types.ObjectId(assigneeId)
+          : null;
+      }
+
+      const ops = tasks.map((task) => {
+        const $set: Record<string, unknown> = { ...baseUpdate };
+        if (status !== undefined) {
+          if (status === "done") {
+            if (!task.completedAt) $set.completedAt = new Date();
+          } else {
+            $set.completedAt = null;
+          }
+        }
+        return { updateOne: { filter: { _id: task._id }, update: { $set } } };
+      });
+
+      await Task.bulkWrite(ops);
+
+      if (status !== undefined) {
+        const activities = tasks
+          .filter((task) => task.status !== status)
+          .map((task) => ({
+            workspaceId: task.workspaceId,
+            projectId: task.projectId,
+            taskId: task._id,
+            userId: new mongoose.Types.ObjectId(userId),
+            action: "task_status_changed",
+            metadata: { from: task.status, to: status },
+          }));
+
+        if (activities.length > 0) {
+          try {
+            await Activity.insertMany(activities);
+          } catch {}
+        }
+      }
+
+      if (assigneeId && assigneeId !== userId) {
+        for (const task of tasks) {
+          if (task.assigneeId?.toString() === assigneeId) continue;
+          await createNotification({
+            userId: assigneeId,
+            workspaceId: membership.workspaceId,
+            type: "assignment",
+            message: `You have been assigned a task: "${task.title}"`,
+            link: `/${workspaceSlug}/projects/${task.projectId.toString()}/tasks/${task._id.toString()}`,
+          });
+        }
+      }
+
+      const projectIds = new Set(tasks.map((t) => t.projectId.toString()));
+      for (const projectId of projectIds) {
+        revalidateProject(workspaceSlug, projectId);
+        scheduleProjectBroadcast(projectId);
+      }
+
+      return { success: true };
+    } catch (error) {
+      console.error("Bulk task update error:", error);
+      return { success: false, error: "Could not update tasks" };
+    }
+  });
+}
+
+export async function bulkDeleteTasks(
+  workspaceSlug: string,
+  data: BulkDeleteTasksInput,
+): Promise<TaskActionResult> {
+  return safeAction(async () => {
+    const { membership } = await verifyPermission(workspaceSlug, "task_delete");
+
+    const result = bulkDeleteTasksSchema.safeParse(data);
+    if (!result.success) {
+      return { success: false, error: result.error.issues[0].message };
+    }
+
+    const uniqueIds = [...new Set(result.data.taskIds)];
+
+    try {
+      await connectDB();
+
+      const tasks = await Task.find({
+        _id: { $in: uniqueIds },
+        workspaceId: new mongoose.Types.ObjectId(membership.workspaceId),
+      })
+        .select("_id projectId")
+        .lean();
+
+      if (tasks.length !== uniqueIds.length) {
+        return { success: false, error: "One or more tasks were not found" };
+      }
+
+      await deleteTasksWithRelated({
+        _id: { $in: tasks.map((t) => t._id) },
+        workspaceId: membership.workspaceId,
+      });
+
+      const projectIds = new Set(tasks.map((t) => t.projectId.toString()));
+      for (const projectId of projectIds) {
+        revalidateProject(workspaceSlug, projectId);
+        scheduleProjectBroadcast(projectId);
+      }
+
+      return { success: true };
+    } catch (error) {
+      console.error("Bulk task delete error:", error);
+      return { success: false, error: "Could not delete tasks" };
     }
   });
 }
