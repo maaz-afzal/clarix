@@ -33,3 +33,40 @@ export const createCommentSchema = z.object({
 });
 
 export type CreateCommentInput = z.infer<typeof createCommentSchema>;
+
+const MAX_BULK_SIZE = 100;
+
+export const bulkUpdateTasksSchema = z
+  .object({
+    taskIds: z
+      .array(objectIdString)
+      .min(1, "Select at least one task")
+      .max(
+        MAX_BULK_SIZE,
+        `You can update at most ${MAX_BULK_SIZE} tasks at once`,
+      ),
+    status: z.enum(["todo", "in-progress", "in-review", "done"]).optional(),
+    priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
+    assigneeId: objectIdString.or(z.literal("")).optional(),
+  })
+  .refine(
+    (data) =>
+      data.status !== undefined ||
+      data.priority !== undefined ||
+      data.assigneeId !== undefined,
+    { message: "Choose at least one field to update" },
+  );
+
+export type BulkUpdateTasksInput = z.input<typeof bulkUpdateTasksSchema>;
+
+export const bulkDeleteTasksSchema = z.object({
+  taskIds: z
+    .array(objectIdString)
+    .min(1, "Select at least one task")
+    .max(
+      MAX_BULK_SIZE,
+      `You can delete at most ${MAX_BULK_SIZE} tasks at once`,
+    ),
+});
+
+export type BulkDeleteTasksInput = z.input<typeof bulkDeleteTasksSchema>;
