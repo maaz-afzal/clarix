@@ -18,6 +18,7 @@ export default function WorkspaceForm() {
     formState: { errors },
   } = useForm<CreateWorkspaceInput>({
     resolver: zodResolver(createWorkspaceSchema),
+    defaultValues: { withSampleProject: true },
   });
 
   const router = useRouter();
@@ -68,6 +69,28 @@ export default function WorkspaceForm() {
             <span className="font-mono text-foreground">clarix.com/{slug}</span>
           </p>
         )}
+      </div>
+
+      <div className="flex items-start gap-2.5">
+        <input
+          id="withSampleProject"
+          type="checkbox"
+          disabled={isPending}
+          {...register("withSampleProject")}
+          className="mt-0.5 h-4 w-4 rounded border-input accent-primary"
+        />
+        <div className="space-y-0.5">
+          <label
+            htmlFor="withSampleProject"
+            className="text-sm font-medium cursor-pointer"
+          >
+            Start with a sample project
+          </label>
+          <p className="text-xs text-muted-foreground">
+            Adds a demo project with sample tasks so you can try the main
+            features. You can delete it anytime.
+          </p>
+        </div>
       </div>
 
       <button
