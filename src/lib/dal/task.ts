@@ -1,6 +1,7 @@
 import { cache } from "react";
 import connectDB from "@/lib/db";
 import Task, { type ITask } from "@/models/Task";
+import SavedFilter from "@/models/SavedFilter";
 import mongoose from "mongoose";
 
 export interface TaskItem {
@@ -264,3 +265,38 @@ export const getTaskById = cache(
     }
   },
 );
+
+export interface SavedFilterItem {
+  _id: string;
+  name: string;
+  status?: "todo" | "in-progress" | "in-review" | "done";
+  priority?: "low" | "medium" | "high" | "urgent";
+  assigneeId?: string;
+}
+
+export async function getTaskFilters(
+  workspaceId: string,
+  userId: string,
+): Promise<SavedFilterItem[]> {
+  try {
+    await connectDB();
+
+    const filters = await SavedFilter.find({
+      workspaceId: new mongoose.Types.ObjectId(workspaceId),
+      userId: new mongoose.Types.ObjectId(userId),
+    })
+      .sort({ name: 1 })
+      .lean();
+
+    return filters.map((f) => ({
+      _id: f._id.toString(),
+      name: f.name,
+      status: f.status,
+      priority: f.priority,
+      assigneeId: f.assigneeId?.toString(),
+    }));
+  } catch (error) {
+    console.error("Failed to fetch saved filters:", error);
+    return [];
+  }
+}
