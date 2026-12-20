@@ -26,6 +26,7 @@ describe("buildTasksCsv", () => {
       priority: "medium",
       createdBy: "u1",
       position: 0,
+      blockedBy: [],
       createdAt: "2026-01-01T00:00:00.000Z",
       updatedAt: "2026-01-01T00:00:00.000Z",
       ...overrides,
@@ -65,9 +66,7 @@ describe("buildTasksCsv", () => {
   });
 
   it("uses the assignee's name when one is set", () => {
-    const csv = buildTasksCsv([
-      task({ assignee: { _id: "u2", name: "Amy" } }),
-    ]);
+    const csv = buildTasksCsv([task({ assignee: { _id: "u2", name: "Amy" } })]);
     expect(csv).toContain("Amy");
   });
 });
@@ -106,8 +105,7 @@ describe("getAuthorizedProjectForExport", () => {
 
   it("returns null for another workspace's project, even through a slug the user belongs to", async () => {
     actAs(s.alice);
-    // Alice ws-b ki member hai, lekin ws-a ke slug se ws-b ka project access
-    // nahi hona chahiye (projectId aur membership dono ka workspace match zaroori hai).
+
     const result = await getAuthorizedProjectForExport(
       "ws-a",
       s.projectB._id.toString(),

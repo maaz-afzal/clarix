@@ -1,6 +1,6 @@
 import { cache } from "react";
 import connectDB from "@/lib/db";
-import Task from "@/models/Task";
+import Task, { type ITask } from "@/models/Task";
 import mongoose from "mongoose";
 
 export interface TaskItem {
@@ -20,8 +20,72 @@ export interface TaskItem {
   createdBy: string;
   dueDate?: string;
   position: number;
+  blockedBy: {
+    _id: string;
+    title: string;
+    status: "todo" | "in-progress" | "in-review" | "done";
+  }[];
   createdAt: string;
   updatedAt: string;
+}
+
+interface PopulatedAssignee {
+  _id: mongoose.Types.ObjectId;
+  name: string;
+  image?: string;
+}
+
+interface PopulatedDependency {
+  _id: mongoose.Types.ObjectId;
+  title: string;
+  status: ITask["status"];
+}
+
+type LeanTaskDoc = {
+  _id: mongoose.Types.ObjectId;
+  projectId: mongoose.Types.ObjectId;
+  workspaceId: mongoose.Types.ObjectId;
+  title: string;
+  description?: string;
+  status: ITask["status"];
+  priority: ITask["priority"];
+  assigneeId: PopulatedAssignee | null;
+  blockedBy?: PopulatedDependency[];
+  createdBy: mongoose.Types.ObjectId;
+  dueDate?: Date;
+  position: number;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+function toTaskItem(task: LeanTaskDoc): TaskItem {
+  return {
+    _id: task._id.toString(),
+    projectId: task.projectId.toString(),
+    workspaceId: task.workspaceId.toString(),
+    title: task.title,
+    description: task.description,
+    status: task.status,
+    priority: task.priority,
+    assigneeId: task.assigneeId?._id.toString(),
+    assignee: task.assigneeId
+      ? {
+          _id: task.assigneeId._id.toString(),
+          name: task.assigneeId.name,
+          image: task.assigneeId.image,
+        }
+      : undefined,
+    blockedBy: (task.blockedBy ?? []).map((dep) => ({
+      _id: dep._id.toString(),
+      title: dep.title,
+      status: dep.status,
+    })),
+    createdBy: task.createdBy.toString(),
+    dueDate: task.dueDate?.toISOString(),
+    position: task.position,
+    createdAt: task.createdAt.toISOString(),
+    updatedAt: task.updatedAt.toISOString(),
+  };
 }
 
 export interface TaskStats {
@@ -62,45 +126,15 @@ export async function getTasksByProject(
 
     const tasks = await Task.find(query)
       .populate<{
-        assigneeId: {
-          _id: mongoose.Types.ObjectId;
-          name: string;
-          image?: string;
-        };
+        assigneeId: PopulatedAssignee | null;
       }>("assigneeId", "name image")
+      .populate<{
+        blockedBy: PopulatedDependency[];
+      }>("blockedBy", "title status")
       .sort({ position: 1 })
       .lean();
 
-    return tasks.map((task) => {
-      const assignee = task.assigneeId as {
-        _id: mongoose.Types.ObjectId;
-        name: string;
-        image?: string;
-      } | null;
-
-      return {
-        _id: task._id.toString(),
-        projectId: task.projectId.toString(),
-        workspaceId: task.workspaceId.toString(),
-        title: task.title,
-        description: task.description,
-        status: task.status,
-        priority: task.priority,
-        assigneeId: assignee?._id.toString(),
-        assignee: assignee
-          ? {
-              _id: assignee._id.toString(),
-              name: assignee.name,
-              image: assignee.image,
-            }
-          : undefined,
-        createdBy: task.createdBy.toString(),
-        dueDate: task.dueDate?.toISOString(),
-        position: task.position,
-        createdAt: task.createdAt.toISOString(),
-        updatedAt: task.updatedAt.toISOString(),
-      };
-    });
+    return tasks.map((task) => toTaskItem(task));
   } catch (error) {
     console.error("Failed to fetch tasks:", error);
     throw new Error("Failed to fetch tasks");
@@ -115,46 +149,18 @@ export async function getTasksByWorkspace(
     const tasks = await Task.find({
       workspaceId: new mongoose.Types.ObjectId(workspaceId),
     })
-      .populate<{
-        assigneeId: {
-          _id: mongoose.Types.ObjectId;
-          name: string;
-          image?: string;
-        };
-      }>("assigneeId", "name image")
+      .populate<{ assigneeId: PopulatedAssignee | null }>(
+        "assigneeId",
+        "name image",
+      )
+      .populate<{ blockedBy: PopulatedDependency[] }>(
+        "blockedBy",
+        "title status",
+      )
       .sort({ projectId: 1, position: 1 })
       .lean();
 
-    return tasks.map((task) => {
-      const assignee = task.assigneeId as {
-        _id: mongoose.Types.ObjectId;
-        name: string;
-        image?: string;
-      } | null;
-
-      return {
-        _id: task._id.toString(),
-        projectId: task.projectId.toString(),
-        workspaceId: task.workspaceId.toString(),
-        title: task.title,
-        description: task.description,
-        status: task.status,
-        priority: task.priority,
-        assigneeId: assignee?._id.toString(),
-        assignee: assignee
-          ? {
-              _id: assignee._id.toString(),
-              name: assignee.name,
-              image: assignee.image,
-            }
-          : undefined,
-        createdBy: task.createdBy.toString(),
-        dueDate: task.dueDate?.toISOString(),
-        position: task.position,
-        createdAt: task.createdAt.toISOString(),
-        updatedAt: task.updatedAt.toISOString(),
-      };
-    });
+    return tasks.map((task) => toTaskItem(task));
   } catch (error) {
     console.error("Failed to fetch workspace tasks:", error);
     throw new Error("Failed to fetch tasks");
@@ -242,44 +248,16 @@ export const getTaskById = cache(
 
       const task = await Task.findById(taskId)
         .populate<{
-          assigneeId: {
-            _id: mongoose.Types.ObjectId;
-            name: string;
-            image?: string;
-          };
+          assigneeId: PopulatedAssignee | null;
         }>("assigneeId", "name image")
+        .populate<{
+          blockedBy: PopulatedDependency[];
+        }>("blockedBy", "title status")
         .lean();
 
       if (!task) return null;
 
-      const assignee = task.assigneeId as {
-        _id: mongoose.Types.ObjectId;
-        name: string;
-        image?: string;
-      } | null;
-
-      return {
-        _id: task._id.toString(),
-        projectId: task.projectId.toString(),
-        workspaceId: task.workspaceId.toString(),
-        title: task.title,
-        description: task.description,
-        status: task.status,
-        priority: task.priority,
-        assigneeId: assignee?._id.toString(),
-        assignee: assignee
-          ? {
-              _id: assignee._id.toString(),
-              name: assignee.name,
-              image: assignee.image,
-            }
-          : undefined,
-        createdBy: task.createdBy.toString(),
-        dueDate: task.dueDate?.toISOString(),
-        position: task.position,
-        createdAt: task.createdAt.toISOString(),
-        updatedAt: task.updatedAt.toISOString(),
-      };
+      return toTaskItem(task);
     } catch (error) {
       console.error("Failed to fetch task:", error);
       return null;
