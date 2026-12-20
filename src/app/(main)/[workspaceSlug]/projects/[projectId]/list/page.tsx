@@ -4,7 +4,7 @@ import {
   canModifyTask,
 } from "@/lib/authorization";
 import { getProjectById } from "@/lib/dal/project";
-import { getTasksByProject } from "@/lib/dal/task";
+import { getTasksByProject, getTaskFilters } from "@/lib/dal/task";
 import { getWorkspaceMembers } from "@/lib/dal/members";
 import { notFound } from "next/navigation";
 import TaskListView from "@/components/tasks/task-list-view";
@@ -38,13 +38,14 @@ export default async function ListPage({ params, searchParams }: Props) {
     notFound();
   }
 
-  const [tasks, members] = await Promise.all([
+  const [tasks, members, savedFilters] = await Promise.all([
     getTasksByProject(projectId, {
       status: filters.status,
       priority: filters.priority,
       assigneeId: filters.assignee,
     }),
     getWorkspaceMembers(membership.workspaceId),
+    getTaskFilters(membership.workspaceId, user.id),
   ]);
 
   const role = membership.role as MemberRole;
@@ -64,6 +65,7 @@ export default async function ListPage({ params, searchParams }: Props) {
       canManage={canManage}
       canDelete={canDelete}
       modifiableIds={modifiableIds}
+      savedFilters={savedFilters}
     />
   );
 }

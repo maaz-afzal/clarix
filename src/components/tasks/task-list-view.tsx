@@ -11,11 +11,13 @@ import {
   bulkUpdateTasks,
   bulkDeleteTasks,
 } from "@/actions/task";
+import { deleteTaskFilter } from "@/actions/saved-filter";
 import { callAction } from "@/lib/call-action";
-import type { TaskItem } from "@/lib/dal/task";
+import type { TaskItem, SavedFilterItem } from "@/lib/dal/task";
 import type { MemberWithUser } from "@/lib/dal/members";
 import type { BulkUpdateTasksInput } from "@/lib/validations/task";
 import CreateTaskForm from "./create-task-form";
+import SaveViewDialog from "./save-view-dialog";
 import Link from "next/link";
 import EmptyState from "@/components/shared/empty-state";
 import UserAvatar from "@/components/shared/user-avatar";
@@ -47,6 +49,7 @@ interface TaskListViewProps {
   canManage: boolean;
   canDelete: boolean;
   modifiableIds: string[];
+  savedFilters: SavedFilterItem[];
 }
 
 export default function TaskListView({
@@ -57,11 +60,13 @@ export default function TaskListView({
   canManage,
   canDelete,
   modifiableIds,
+  savedFilters,
 }: TaskListViewProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
@@ -227,9 +232,36 @@ export default function TaskListView({
     });
   }
 
+  function applyView(view: SavedFilterItem) {
+    const params = new URLSearchParams();
+    if (view.status) params.set("status", view.status);
+    if (view.priority) params.set("priority", view.priority);
+    if (view.assigneeId && members.some((m) => m.userId === view.assigneeId)) {
+      params.set("assignee", view.assigneeId);
+    }
+    const qs = params.toString();
+    router.push(qs ? `${pathname}?${qs}` : pathname);
+  }
+
+  function handleDeleteView(view: SavedFilterItem) {
+    if (!confirm(`Delete saved view "${view.name}"?`)) return;
+
+    startTransition(async () => {
+      const result = await callAction(() =>
+        deleteTaskFilter(workspaceSlug, view._id),
+      );
+      if (!result.success) {
+        toast.error(result.error ?? "Failed to delete view");
+        return;
+      }
+      toast.success("View deleted");
+      router.refresh();
+    });
+  }
+
   return (
     <div className="flex flex-col h-full">
-      {/* Toolbar: selection active ho to bulk actions, warna filters */}
+      {/* Toolbar */}
       {selectedVisible.length > 0 ? (
         <div className="border-b bg-muted/30 px-6 py-3 flex items-center gap-3 flex-wrap">
           <span className="text-sm font-medium">
@@ -388,6 +420,45 @@ export default function TaskListView({
               </button>
             )}
           </div>
+        </div>
+      )}
+
+      {(savedFilters.length > 0 || hasFilters) && (
+        <div className="border-b px-6 py-2 flex items-center gap-2 flex-wrap">
+          {savedFilters.map((view) => (
+            <span
+              key={view._id}
+              className="inline-flex items-center gap-1 rounded-full border bg-muted/50 pl-3 pr-1.5 py-1 text-xs"
+            >
+              <button
+                type="button"
+                onClick={() => applyView(view)}
+                className="hover:underline"
+                title="Apply saved view"
+              >
+                {view.name}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDeleteView(view)}
+                aria-label={`Delete saved view: ${view.name}`}
+                className="rounded-full p-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-destructive"
+              >
+                <X className="h-3 w-3" aria-hidden="true" />
+              </button>
+            </span>
+          ))}
+
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={() => setSaveDialogOpen(true)}
+              className="inline-flex items-center gap-1 rounded-full border border-dashed px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-solid hover:text-foreground"
+            >
+              <Plus className="h-3 w-3" aria-hidden="true" />
+              Save current filters
+            </button>
+          )}
         </div>
       )}
 
@@ -612,7 +683,6 @@ export default function TaskListView({
               </tbody>
             </table>
 
-            {/* Phone aur tablet-portrait: stacked cards */}
             <div className="divide-y lg:hidden">
               {optimisticTasksWithDelete.map((task) => {
                 const isOverdue =
@@ -728,6 +798,18 @@ export default function TaskListView({
           </>
         )}
       </div>
+
+      <SaveViewDialog
+        workspaceSlug={workspaceSlug}
+        filters={{
+          status: searchParams.get("status") ?? undefined,
+          priority: searchParams.get("priority") ?? undefined,
+          assigneeId: searchParams.get("assignee") ?? undefined,
+        }}
+        isOpen={saveDialogOpen}
+        onClose={() => setSaveDialogOpen(false)}
+        onSaved={() => router.refresh()}
+      />
     </div>
   );
 }
