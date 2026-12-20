@@ -70,3 +70,16 @@ export const bulkDeleteTasksSchema = z.object({
 });
 
 export type BulkDeleteTasksInput = z.input<typeof bulkDeleteTasksSchema>;
+
+export const saveTaskFilterSchema = z.object({
+  name: z
+    .string()
+    .min(1, "View name is required")
+    .max(50, "View name cannot exceed 50 characters")
+    .trim(),
+  status: z.enum(["todo", "in-progress", "in-review", "done"]).optional(),
+  priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
+  assigneeId: objectIdString.optional(),
+});
+
+export type SaveTaskFilterInput = z.input<typeof saveTaskFilterSchema>;
