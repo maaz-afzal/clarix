@@ -21,7 +21,24 @@ export const createTaskSchema = z.object({
 
 export type CreateTaskInput = z.input<typeof createTaskSchema>;
 
-export const updateTaskSchema = createTaskSchema.partial();
+export const updateTaskSchema = z.object({
+  title: z
+    .string()
+    .min(1, "Task title is required")
+    .max(500, "Title cannot exceed 500 characters")
+    .trim()
+    .optional(),
+  description: z
+    .string()
+    .max(5000, "Description is too long")
+    .trim()
+    .optional(),
+  status: z.enum(["todo", "in-progress", "in-review", "done"]).optional(),
+  priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
+  assigneeId: objectIdString.or(z.literal("")).optional(),
+  dueDate: z.string().optional(),
+  recurrence: z.enum(["daily", "weekly", "monthly"]).nullable().optional(),
+});
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
 
 export const createCommentSchema = z.object({
