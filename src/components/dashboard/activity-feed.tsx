@@ -1,25 +1,7 @@
 import { formatRelativeTime } from "@/lib/utils";
+import { formatActivityMessage } from "@/lib/activity-messages";
 import type { RecentActivityItem } from "@/lib/dal/dashboard";
 import UserAvatar from "@/components/shared/user-avatar";
-
-function getActivityText(
-  action: string,
-  metadata: Record<string, unknown>,
-  projectName?: string,
-): string {
-  const project = projectName ? ` in ${projectName}` : "";
-
-  switch (action) {
-    case "task_created":
-      return `created task "${metadata.taskTitle ?? "Untitled"}"${project}`;
-    case "task_status_changed":
-      return `changed status from ${metadata.from} to ${metadata.to}${project}`;
-    case "task_assigned":
-      return `assigned a task${project}`;
-    default:
-      return `${action.replace(/_/g, " ")}${project}`;
-  }
-}
 
 interface ActivityFeedProps {
   activities: RecentActivityItem[];
@@ -43,7 +25,7 @@ export default function ActivityFeed({ activities }: ActivityFeedProps) {
             <p className="text-sm">
               <span className="font-medium">{activity.user.name}</span>{" "}
               <span className="text-muted-foreground">
-                {getActivityText(
+                {formatActivityMessage(
                   activity.action,
                   activity.metadata,
                   activity.projectName,

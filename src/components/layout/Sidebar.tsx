@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   FolderKanban,
+  History,
   Bell,
   Search,
   Settings,
@@ -73,6 +74,11 @@ export default function Sidebar({
       label: "Projects",
       href: `/${workspaceSlug}/projects`,
       icon: FolderKanban,
+    },
+    {
+      label: "Activity",
+      href: `/${workspaceSlug}/activity`,
+      icon: History,
     },
     {
       label: "Search",
