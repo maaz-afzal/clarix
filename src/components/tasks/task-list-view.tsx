@@ -2,9 +2,9 @@
 
 import { useState, useTransition, useOptimistic } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { Plus, X, ClipboardList, Trash2 } from "lucide-react";
+import { Plus, X, ClipboardList, Trash2, Lock } from "lucide-react";
 import toast from "react-hot-toast";
-import { cn, formatDate } from "@/lib/utils";
+import { cn, formatDate, isTaskBlocked } from "@/lib/utils";
 import { updateTask, deleteTask } from "@/actions/task";
 import { callAction } from "@/lib/call-action";
 import type { TaskItem } from "@/lib/dal/task";
@@ -279,12 +279,23 @@ export default function TaskListView({
                       )}
                     >
                       <td className="px-6 py-3">
-                        <Link
-                          href={`/${workspaceSlug}/projects/${projectId}/tasks/${task._id}`}
-                          className="font-medium line-clamp-1 hover:underline hover:text-primary transition-colors"
-                        >
-                          {task.title}
-                        </Link>
+                        <div className="flex items-center gap-2">
+                          <Link
+                            href={`/${workspaceSlug}/projects/${projectId}/tasks/${task._id}`}
+                            className="font-medium line-clamp-1 hover:underline hover:text-primary transition-colors"
+                          >
+                            {task.title}
+                          </Link>
+                          {isTaskBlocked(task) && (
+                            <span
+                              className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground"
+                              title="Blocked by unfinished tasks"
+                            >
+                              <Lock className="w-3 h-3" aria-hidden="true" />
+                              Blocked
+                            </span>
+                          )}
+                        </div>
                         {task.description && (
                           <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">
                             {task.description}
@@ -385,12 +396,23 @@ export default function TaskListView({
                 return (
                   <div key={task._id} className="p-4 space-y-2">
                     <div className="flex items-start justify-between gap-2">
-                      <Link
-                        href={`/${workspaceSlug}/projects/${projectId}/tasks/${task._id}`}
-                        className="font-medium hover:underline hover:text-primary transition-colors"
-                      >
-                        {task.title}
-                      </Link>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Link
+                          href={`/${workspaceSlug}/projects/${projectId}/tasks/${task._id}`}
+                          className="font-medium hover:underline hover:text-primary transition-colors"
+                        >
+                          {task.title}
+                        </Link>
+                        {isTaskBlocked(task) && (
+                          <span
+                            className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground"
+                            title="Blocked by unfinished tasks"
+                          >
+                            <Lock className="w-3 h-3" aria-hidden="true" />
+                            Blocked
+                          </span>
+                        )}
+                      </div>
                       {canManage && (
                         <button
                           type="button"

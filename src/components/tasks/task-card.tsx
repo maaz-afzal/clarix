@@ -6,13 +6,14 @@ import {
   MoreHorizontal,
   Calendar,
   AlertCircle,
+  Lock,
   Trash2,
   Pencil,
   GripVertical,
 } from "lucide-react";
 import type { DraggableAttributes } from "@dnd-kit/core";
 import toast from "react-hot-toast";
-import { cn, formatDate } from "@/lib/utils";
+import { cn, formatDate, isTaskBlocked } from "@/lib/utils";
 import { deleteTask } from "@/actions/task";
 import type { TaskItem } from "@/lib/dal/task";
 import UserAvatar from "@/components/shared/user-avatar";
@@ -51,6 +52,7 @@ export default function TaskCard({
     new Date(task.dueDate) < new Date() &&
     task.status !== "done";
 
+  const isBlocked = isTaskBlocked(task);
   const priority = PRIORITY_CONFIG[task.priority];
 
   function handleDelete() {
@@ -152,7 +154,7 @@ export default function TaskCard({
 
       {/* Footer */}
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Priority */}
           <span className={cn("text-xs font-medium", priority.color)}>
             {priority.label}
@@ -174,11 +176,26 @@ export default function TaskCard({
               {formatDate(task.dueDate)}
             </div>
           )}
+
+          {/* Blocked by unfinished dependencies */}
+          {isBlocked && (
+            <span
+              className="flex items-center gap-1 text-xs text-muted-foreground"
+              title="Blocked by unfinished tasks"
+            >
+              <Lock className="w-3 h-3" aria-hidden="true" />
+              Blocked
+            </span>
+          )}
         </div>
 
         {/* Assignee */}
         {task.assignee && (
-          <UserAvatar name={task.assignee.name} image={task.assignee.image} size={20} />
+          <UserAvatar
+            name={task.assignee.name}
+            image={task.assignee.image}
+            size={20}
+          />
         )}
       </div>
     </div>

@@ -27,6 +27,18 @@ export function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+// Task "blocked" tab mana jata hai jab wo khud done na ho aur uski koi bhi
+// dependency (blockedBy) done na ho.
+export function isTaskBlocked(task: {
+  status: string;
+  blockedBy?: { status: string }[];
+}): boolean {
+  return (
+    task.status !== "done" &&
+    (task.blockedBy ?? []).some((dep) => dep.status !== "done")
+  );
+}
+
 export function formatDate(date: string | Date): string {
   return new Date(date).toLocaleDateString("en-US", {
     month: "short",

@@ -1,10 +1,12 @@
 import { getTaskComments, getTaskActivity } from "@/lib/dal/comments";
 import { getWorkspaceMembers } from "@/lib/dal/members";
 import { getTaskAttachments } from "@/lib/dal/attachments";
-import type { TaskItem } from "@/lib/dal/task";
+import { getTasksByProject, type TaskItem } from "@/lib/dal/task";
+import { canModifyTask, type MemberRole } from "@/lib/authorization";
 import CommentSection from "./comment-section";
 import ActivityLog from "./activity-log";
 import TaskEditSidebar from "./task-edit-sidebar";
+import TaskDependencies from "./task-dependencies";
 import AttachmentsSection from "./attachments-section";
 import AIBreakdownPanel from "@/components/ai/ai-breakdown-panel";
 
@@ -55,17 +57,45 @@ export async function TaskSidebarPanels({
   workspaceSlug,
   projectId,
   workspaceId,
+  currentUserId,
+  currentRole,
 }: CommonProps & {
   workspaceId: string;
+  currentUserId: string;
+  currentRole: string;
 }) {
-  const [members, attachments] = await Promise.all([
+  const [members, attachments, projectTasks] = await Promise.all([
     getWorkspaceMembers(workspaceId),
     getTaskAttachments(task._id),
+    getTasksByProject(projectId),
   ]);
+
+  const canModify = canModifyTask(
+    task,
+    currentUserId,
+    currentRole as MemberRole,
+  );
 
   return (
     <>
-      <TaskEditSidebar task={task} members={members} workspaceSlug={workspaceSlug} />
+      <TaskEditSidebar
+        task={task}
+        members={members}
+        workspaceSlug={workspaceSlug}
+      />
+      <div className="mt-4 border-t pt-4">
+        <TaskDependencies
+          task={task}
+          workspaceSlug={workspaceSlug}
+          projectId={projectId}
+          projectTasks={projectTasks.map((t) => ({
+            _id: t._id,
+            title: t.title,
+            status: t.status,
+          }))}
+          canModify={canModify}
+        />
+      </div>
       <div className="mt-4 border-t pt-4">
         <AIBreakdownPanel task={task} workspaceSlug={workspaceSlug} />
       </div>

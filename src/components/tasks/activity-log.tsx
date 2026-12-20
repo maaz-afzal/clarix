@@ -15,6 +15,10 @@ function getActivityMessage(
       return `assigned to: ${metadata.assigneeName ?? "someone"}`;
     case "comment_added":
       return "added a comment";
+    case "dependency_added":
+      return `added dependency: ${metadata.dependencyTitle ?? "a task"}`;
+    case "dependency_removed":
+      return `removed dependency: ${metadata.dependencyTitle ?? "a task"}`;
     default:
       return `performed ${action.replace(/_/g, " ")}`;
   }
@@ -26,16 +30,19 @@ interface ActivityLogProps {
 
 export default function ActivityLog({ activities }: ActivityLogProps) {
   if (activities.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">No activity yet</p>
-    );
+    return <p className="text-sm text-muted-foreground">No activity yet</p>;
   }
 
   return (
     <div className="space-y-3">
       {activities.map((activity) => (
         <div key={activity._id} className="flex gap-3">
-          <UserAvatar name={activity.user.name} image={activity.user.image} size={24} decorative />
+          <UserAvatar
+            name={activity.user.name}
+            image={activity.user.image}
+            size={24}
+            decorative
+          />
           <div className="flex-1 min-w-0">
             <p className="text-sm">
               <span className="font-medium">{activity.user.name}</span>{" "}
