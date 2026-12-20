@@ -12,6 +12,7 @@ import Activity from "@/models/Activity";
 import Attachment from "@/models/Attachment";
 import Notification from "@/models/Notification";
 import Invitation from "@/models/Invitation";
+import PasswordResetToken from "@/models/PasswordResetToken";
 
 type Id = mongoose.Types.ObjectId;
 type WithId = { _id: Id };
@@ -29,10 +30,10 @@ export async function resetDb() {
     Attachment.deleteMany({}),
     Notification.deleteMany({}),
     Invitation.deleteMany({}),
+    PasswordResetToken.deleteMany({}),
   ]);
 }
 
-// Test ke liye "logged in user" tay karo (null = logout)
 export function actAs(user: { _id: Id; name: string; email: string } | null) {
   vi.mocked(auth).mockResolvedValue(
     (user
