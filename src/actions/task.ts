@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import connectDB from "@/lib/db";
 import Task from "@/models/Task";
 import Activity from "@/models/Activity";
+import User from "@/models/User";
+import { logActivity } from "@/lib/activity-log";
 import {
   verifyPermission,
   verifyTaskAccess,
@@ -44,26 +46,7 @@ const MAX_DEPENDENCIES = 20;
 function revalidateProject(workspaceSlug: string, projectId: string) {
   revalidatePath(`/${workspaceSlug}/projects/${projectId}`, "layout");
   revalidatePath(`/${workspaceSlug}/dashboard`);
-}
-
-async function logActivity(
-  workspaceId: string,
-  projectId: string,
-  taskId: string,
-  userId: string,
-  action: string,
-  metadata: Record<string, unknown> = {},
-) {
-  try {
-    await Activity.create({
-      workspaceId: new mongoose.Types.ObjectId(workspaceId),
-      projectId: new mongoose.Types.ObjectId(projectId),
-      taskId: new mongoose.Types.ObjectId(taskId),
-      userId: new mongoose.Types.ObjectId(userId),
-      action,
-      metadata,
-    });
-  } catch {}
+  revalidatePath(`/${workspaceSlug}/activity`);
 }
 
 export async function createTask(
@@ -212,6 +195,27 @@ export async function updateTask(
 
       if (
         result.data.assigneeId &&
+        task.assigneeId?.toString() !== result.data.assigneeId
+      ) {
+        const assigneeUser = await User.findById(result.data.assigneeId)
+          .select("name")
+          .lean();
+
+        await logActivity(
+          task.workspaceId.toString(),
+          task.projectId.toString(),
+          taskId,
+          userId,
+          "task_assigned",
+          {
+            taskTitle: task.title,
+            assigneeName: assigneeUser?.name ?? "someone",
+          },
+        );
+      }
+
+      if (
+        result.data.assigneeId &&
         task.assigneeId?.toString() !== result.data.assigneeId &&
         result.data.assigneeId !== userId
       ) {
@@ -231,7 +235,11 @@ export async function updateTask(
           taskId,
           userId,
           "task_status_changed",
-          { from: task.status, to: result.data.status },
+          {
+            taskTitle: task.title,
+            from: task.status,
+            to: result.data.status,
+          },
         );
       }
 
@@ -597,7 +605,11 @@ export async function bulkUpdateTasks(
             taskId: task._id,
             userId: new mongoose.Types.ObjectId(userId),
             action: "task_status_changed",
-            metadata: { from: task.status, to: status },
+            metadata: {
+              taskTitle: task.title,
+              from: task.status,
+              to: status,
+            },
           }));
 
         if (activities.length > 0) {

@@ -10,6 +10,7 @@ import { deleteCommentWithAttachments } from "@/lib/cascade";
 import { createNotification } from "@/lib/notifications";
 import { getWorkspaceMembers } from "@/lib/dal/members";
 import { parseMentions } from "@/lib/mentions";
+import { logActivity } from "@/lib/activity-log";
 import { safeAction } from "@/lib/errors";
 import {
   findTaskInWorkspace,
@@ -81,6 +82,15 @@ export async function addComment(
           link: `/${workspaceSlug}/projects/${task.projectId.toString()}/tasks/${task._id.toString()}`,
         });
       }
+
+      await logActivity(
+        membership.workspaceId,
+        task.projectId.toString(),
+        task._id.toString(),
+        userId,
+        "comment_added",
+        { taskTitle: task.title },
+      );
 
       revalidatePath(
         `/${workspaceSlug}/projects/${task.projectId.toString()}`,
