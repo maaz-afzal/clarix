@@ -2,7 +2,7 @@
 
 **AI-powered project management for modern teams.**
 
-Clarix is a full-stack project management app — workspaces, projects, Kanban/list/analytics views, AI-assisted planning, and team collaboration — built on Next.js 16 and the App Router, with a multi-tenant architecture designed around strict workspace isolation.
+Clarix is a full-stack project management app — workspaces, projects, Kanban/list/calendar views, exports, real-time team collaboration, and AI assistance ranging from task-writing support to a workspace-aware copilot chat — built on Next.js 16 and the App Router, with a multi-tenant architecture designed around strict workspace isolation.
 
 ---
 
@@ -19,42 +19,55 @@ Clarix is a full-stack project management app — workspaces, projects, Kanban/l
 - [Testing](#testing)
 - [Security](#security)
 - [Deployment](#deployment)
+- [Future Improvements](#future-improvements)
 - [License](#license)
 
 ---
 
 ## Overview
 
-Every workspace in Clarix is a fully isolated tenant — a user in Workspace A can never see, query, or modify data in Workspace B, enforced at the server-action layer, not just hidden in the UI. Within a workspace, teams organize work into projects, each viewable as a Kanban board, a filterable list, or an analytics dashboard, with AI assistance available at several points in the workflow (writing task descriptions, breaking a task into subtasks, suggesting priority, summarizing a project).
+Enterprise tools (Jira, Asana) are powerful but heavy; simple tools (Trello) are light but lack intelligence. Clarix sits between the two: a clean, fast project management app with AI woven into the workflow — without enterprise complexity.
+
+Every workspace in Clarix is a fully isolated tenant — a user in Workspace A can never see, query, or modify data in Workspace B, enforced at the server-action layer, not just hidden in the UI. Within a workspace, teams organize work into projects, each viewable as a Kanban board, a filterable list, a calendar, or an analytics dashboard. AI assistance is available throughout the workflow: writing descriptions, breaking tasks down, suggesting priorities, summarizing projects — and a copilot chat that answers questions about the workspace's actual data.
 
 ## Features
 
 **Workspaces & Teams**
-- Multi-tenant workspaces, each with its own members, roles (admin / member), and settings
-- Email invitations with role-based acceptance flow
+- Multi-tenant workspaces with members and roles (owner / admin / member), enforced server-side
+- Email invitations (via Resend) with role-based acceptance flow and live member-page updates
 - Workspace switcher for users who belong to more than one workspace
+- Optional sample-project seeding during onboarding, so new workspaces are never empty
+- Workspace-wide activity feed with day grouping and cursor-based pagination
 
 **Projects & Tasks**
-- Kanban board with drag-and-drop (keyboard-accessible, via dnd-kit)
-- List view with status/priority/assignee filters
-- Per-project analytics (status breakdown, priority breakdown, completion trends)
-- Tasks carry status, priority, assignee, due date, comments, file attachments, and a full activity log
-- Project archiving
+- Kanban board with keyboard-accessible drag-and-drop (dnd-kit) and live updates across sessions (Pusher)
+- List view with status/priority/assignee filters, personal saved filter views, and bulk multi-select actions
+- Calendar view (react-big-calendar) with drag-to-reschedule
+- Per-project analytics: status/priority breakdowns, completion trends, assignee workload, date-range filtering, burndown chart
+- Tasks carry status, priority, assignee, due date, comments, attachments, dependencies, and a full activity log
+- Task dependencies ("blocked by") with circular-dependency prevention
+- Recurring tasks (daily/weekly/monthly) that spawn their next instance on completion
+- Project archiving, restore, and reusable project templates
+- CSV and PDF export — per project and workspace-wide
 
 **AI Assistance** (Google Gemini via the Vercel AI SDK)
-- Generate a task description from its title
-- Break a task down into an AI-suggested set of subtasks
+- Streamed task-description generation from a title
+- AI task breakdown into suggested subtasks
 - Priority suggestions based on task content
 - AI-written project summaries on the analytics page
+- **AI copilot** — a chat assistant grounded in a bounded snapshot of the workspace (projects, recent tasks, members, aggregates). Read-only by design: it can answer, never act.
 
 **Collaboration**
-- Threaded comments on tasks
+- Comments with a Tiptap rich-text editor, markdown rendering, inline attachments, and @mentions
 - File attachments (images and documents) via Cloudinary, with correct cleanup on delete
-- In-app notifications (assignment, comments, mentions)
-- Workspace-wide search across projects and tasks
+- In-app notifications (assignment, comments, mentions, invitations, due dates) with type grouping and a live unread badge
+- Email notifications (Resend) with granular per-type preferences
+- Real-time updates (Pusher): Kanban changes, notification badge, member list, invitation events
+- Workspace-wide search plus a Cmd+K command palette
 
 **Auth**
-- Email/password (hashed with bcrypt) and Google OAuth, via Auth.js v5
+- Email/password (bcrypt-hashed) and Google OAuth, via Auth.js v5
+- Forgot/reset password flow: single-use hashed tokens with expiry, rate-limited and enumeration-safe
 
 **Quality**
 - Dark mode, fully responsive down to phone widths (375px), keyboard-navigable, screen-reader-tested
@@ -69,20 +82,31 @@ Every workspace in Clarix is a fully isolated tenant — a user in Workspace A c
 | Language | TypeScript |
 | Database | MongoDB + Mongoose |
 | Auth | Auth.js v5 (Credentials + Google) |
-| Styling | Tailwind CSS v4 |
+| Styling / UI | Tailwind CSS v4, shadcn/ui, lucide-react |
 | Forms / validation | React Hook Form + Zod v4 |
 | Drag & drop | dnd-kit |
+| Rich text / markdown | Tiptap + react-markdown |
+| Calendar | react-big-calendar |
+| Charts | recharts |
 | AI | Vercel AI SDK + Google Gemini |
 | File storage | Cloudinary |
+| Email | Resend |
+| Real-time | Pusher |
+| PDF generation | @react-pdf/renderer |
+| Dates / utilities | date-fns |
 | Testing | Vitest + mongodb-memory-server |
 | Error monitoring | Sentry |
 
 ## Architecture
 
-- **Server Actions, not a REST API.** All mutations (`src/actions/`) run as Next.js Server Actions, validated with Zod schemas (`src/lib/validations/`) before touching the database.
-- **Tenant isolation is enforced server-side**, not just by hiding UI. Every query that touches workspace-scoped data filters by `workspaceId`, and permission checks (`src/lib/authorization.ts`) run before any read or write — verified by a dedicated cross-workspace isolation test suite.
+- **Server Actions, not a REST API.** All mutations (`src/actions/`) run as Next.js Server Actions, validated with Zod schemas (`src/lib/validations/`) before touching the database. Route handlers exist only where they must: uploads, AI streaming, copilot, exports, search, activity pagination, auth.
+- **Tenant isolation is enforced server-side**, not just by hiding UI. Every query that touches workspace-scoped data filters by `workspaceId`, and permission checks (`src/lib/authorization.ts`, `src/lib/permissions.ts`) run before any read or write — verified by a dedicated cross-workspace isolation test suite.
 - **Data access layer** (`src/lib/dal/`) centralizes read queries used by Server Components, keeping permission checks out of the page components themselves.
-- **Cascading deletes** (`src/lib/cascade.ts`) clean up tasks, comments, and attachments (including the actual Cloudinary files, not just the DB records) when a project or workspace is deleted.
+- **Cascading deletes** (`src/lib/cascade.ts`) clean up tasks, comments, attachments (including the actual Cloudinary files), and dependency references when a task, project, or workspace is deleted.
+- **Real-time via Pusher** — tenant-scoped private channels (per project, per user, per workspace). Broadcasts are best-effort and never block the mutation that triggered them.
+- **Email via Resend** — best-effort, scheduled with Next.js `after()`, HTML-escaped templates. The app degrades gracefully when no API key is configured.
+- **AI grounding** — the copilot receives a bounded, workspace-scoped snapshot (project list, most-recently-updated tasks up to a cap, members, aggregates) inside its system prompt. It has no tools and takes no actions; every AI surface is membership-checked and rate-limited.
+- **Rate limiting** — an in-memory limiter guards AI, copilot, search, export, upload, activity, and password-reset endpoints (per-instance best-effort on serverless; see Future Improvements).
 
 ## Project Structure
 
@@ -90,9 +114,9 @@ Every workspace in Clarix is a fully isolated tenant — a user in Workspace A c
 src/
 ├── actions/        # Server Actions (mutations), one file per domain
 ├── app/
-│   ├── (auth)/      # login, register
+│   ├── (auth)/      # login, register, forgot/reset password
 │   ├── (main)/      # authenticated app, under [workspaceSlug]
-│   ├── api/         # route handlers (uploads, AI streaming, auth, search)
+│   ├── api/         # route handlers (uploads, AI, copilot, exports, search, activity, auth)
 │   └── invite/      # invitation acceptance flow
 ├── components/      # organized by feature (tasks, projects, ai, members, ...)
 ├── hooks/
@@ -135,10 +159,16 @@ Open [http://localhost:3000](http://localhost:3000).
 | `AUTH_SECRET` | Yes | Generate with `openssl rand -hex 32` |
 | `AUTH_URL` | Yes | App URL; used by Auth.js for OAuth callback construction |
 | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | For Google login | From [Google Cloud Console](https://console.cloud.google.com/apis/credentials) |
-| `GOOGLE_GENERATIVE_AI_API_KEY` | Yes | Powers all AI features |
+| `GOOGLE_GENERATIVE_AI_API_KEY` | For AI features | Powers description generation, breakdowns, summaries, and the copilot |
 | `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | For file uploads | From [Cloudinary console](https://cloudinary.com/console) |
-| `NEXT_PUBLIC_SITE_URL` | Yes | Used for invite links, sitemap, and Open Graph tags |
+| `RESEND_API_KEY` | For email | Email notifications and invitation emails; skipped without a key |
+| `EMAIL_FROM` | Optional | From address; falls back to Resend's onboarding sender |
+| `PUSHER_APP_ID` / `PUSHER_KEY` / `PUSHER_SECRET` / `PUSHER_CLUSTER` | For real-time | Server-side Pusher credentials; real-time is skipped without them |
+| `NEXT_PUBLIC_PUSHER_KEY` / `NEXT_PUBLIC_PUSHER_CLUSTER` | For real-time | Client-side Pusher config |
+| `NEXT_PUBLIC_SITE_URL` | Yes | Used for invite links, email links, sitemap, and Open Graph tags |
 | `SENTRY_AUTH_TOKEN` | Optional | For source map uploads during `next build` |
+
+Email and real-time integrations are optional: without their keys the app keeps working and simply skips those effects.
 
 ## Scripts
 
@@ -159,21 +189,33 @@ The test suite runs against a real MongoDB instance (`mongodb-memory-server`), n
 - Permission checks for every role combination
 - Open-redirect safety on post-login callback URLs
 - Correct `resource_type` handling when deleting non-image Cloudinary attachments
+- Domain logic of the newer features: dependency cycle prevention, bulk-operation boundaries, password-reset token lifecycle (hashing, expiry, single use), cursor pagination, template creation, recurring-task spawning, and AI context isolation
+- Schema-behavior regressions — e.g., a guard against Zod `.partial()` defaults leaking into task updates
 
 ## Security
 
 - Passwords hashed with bcrypt; sessions via Auth.js v5 (JWT)
+- Password reset tokens stored hashed (SHA-256), single-use, expiring after one hour; the request flow is rate-limited and returns identical responses whether or not an account exists
 - Every server action re-verifies the caller's workspace membership and role — the client is never trusted
 - Input validated with Zod on every mutation, server-side, regardless of client-side validation
+- Rate limiting on AI, copilot, search, export, upload, activity, and password-reset endpoints
 - Private routes are excluded from both `robots.txt` and page-level `<meta name="robots">`
+- The AI copilot is read-only: it receives workspace data but has no tools and cannot mutate anything
 
 ## Deployment
 
 Deploys cleanly to [Vercel](https://vercel.com):
 
-1. Set every variable from the table above in the Vercel project's environment variables
+1. Set the required variables from the table above in the Vercel project's environment variables (optional integrations can be added later — the app degrades gracefully without them)
 2. Add `https://<your-domain>/api/auth/callback/google` to your Google OAuth app's authorized redirect URIs
 3. Push to `main` — Vercel builds and deploys automatically
+
+## Future Improvements
+
+- **Browser-level E2E tests** — the current suite covers server-side logic; full user-flow tests (login → workspace → task creation → drag-and-drop) are the next testing frontier
+- **Session invalidation on password change** — JWT sessions currently expire naturally (30 days); revoking them immediately would need a password-change timestamp check or token versioning
+- **Distributed rate limiting** — the in-memory limiter is per-instance; a store like Upstash Redis would make limits exact across serverless instances
+- **Copilot conversation persistence** — chat history is session-scoped today; persisted threads would let users revisit past answers
 
 ## License
 
