@@ -6,6 +6,7 @@ export const createWorkspaceSchema = z.object({
     .min(2, "Workspace name must be at least 2 characters")
     .max(50, "Workspace name cannot exceed 50 characters")
     .trim(),
+  withSampleProject: z.boolean().optional(),
 });
 
 export type CreateWorkspaceInput = z.infer<typeof createWorkspaceSchema>;
