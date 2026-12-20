@@ -18,6 +18,7 @@ import { auth } from "@/lib/auth";
 import { after } from "next/server";
 import { createNotification } from "@/lib/notifications";
 import { sendNotificationEmail } from "@/lib/email";
+import { logActivity } from "@/lib/activity-log";
 import { scheduleWorkspaceBroadcast } from "@/lib/pusher";
 
 interface ActionResult {
@@ -84,6 +85,18 @@ export async function inviteMember(
         invitedBy: new mongoose.Types.ObjectId(userId),
         expiresAt,
       });
+
+      await logActivity(
+        membership.workspaceId,
+        undefined,
+        undefined,
+        userId,
+        "invitation_sent",
+        {
+          email,
+          role,
+        },
+      );
 
       const inviteUrl = `${siteConfig.url}/invite/${token}`;
       const inviter = await User.findById(userId).select("name").lean();
@@ -161,6 +174,19 @@ export async function removeMember(
 
       await WorkspaceMember.findByIdAndDelete(targetMember._id);
 
+      const targetUser = await User.findById(targetUserId)
+        .select("name")
+        .lean();
+
+      await logActivity(
+        membership.workspaceId,
+        undefined,
+        undefined,
+        userId,
+        "member_removed",
+        { memberName: targetUser?.name ?? "A member" },
+      );
+
       revalidatePath(`/${workspaceSlug}/settings/members`);
       return { success: true };
     } catch (error) {
@@ -204,6 +230,23 @@ export async function updateMemberRole(
       if (!updated) {
         return { success: false, error: "Member not found" };
       }
+
+      const targetUser = await User.findById(targetUserId)
+        .select("name")
+        .lean();
+
+      await logActivity(
+        membership.workspaceId,
+        undefined,
+        undefined,
+        userId,
+        "member_role_changed",
+        {
+          memberName: targetUser?.name ?? "A member",
+          from: updated.role,
+          to: result.data.role,
+        },
+      );
 
       revalidatePath(`/${workspaceSlug}/settings/members`);
       return { success: true };
@@ -319,6 +362,15 @@ export async function acceptInvitation(token: string): Promise<{
       await Invitation.findByIdAndUpdate(invitation._id, {
         status: "accepted",
       });
+
+      await logActivity(
+        workspace._id.toString(),
+        undefined,
+        undefined,
+        session.user.id,
+        "member_joined",
+        { role: invitation.role },
+      );
 
       scheduleWorkspaceBroadcast(workspace._id.toString());
 
