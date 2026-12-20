@@ -1,14 +1,20 @@
 "use client";
 
-import { useState, useTransition, useOptimistic } from "react";
+import { useState, useMemo, useTransition, useOptimistic } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Plus, X, ClipboardList, Trash2, Lock } from "lucide-react";
 import toast from "react-hot-toast";
 import { cn, formatDate, isTaskBlocked } from "@/lib/utils";
-import { updateTask, deleteTask } from "@/actions/task";
+import {
+  updateTask,
+  deleteTask,
+  bulkUpdateTasks,
+  bulkDeleteTasks,
+} from "@/actions/task";
 import { callAction } from "@/lib/call-action";
 import type { TaskItem } from "@/lib/dal/task";
 import type { MemberWithUser } from "@/lib/dal/members";
+import type { BulkUpdateTasksInput } from "@/lib/validations/task";
 import CreateTaskForm from "./create-task-form";
 import Link from "next/link";
 import EmptyState from "@/components/shared/empty-state";
@@ -16,6 +22,8 @@ import UserAvatar from "@/components/shared/user-avatar";
 
 const STATUS_OPTIONS = ["todo", "in-progress", "in-review", "done"];
 const PRIORITY_OPTIONS = ["low", "medium", "high", "urgent"];
+
+const UNASSIGNED_VALUE = "__unassign";
 
 const PRIORITY_COLORS: Record<string, string> = {
   low: "bg-slate-100 text-slate-600",
@@ -37,6 +45,8 @@ interface TaskListViewProps {
   workspaceSlug: string;
   projectId: string;
   canManage: boolean;
+  canDelete: boolean;
+  modifiableIds: string[];
 }
 
 export default function TaskListView({
@@ -45,12 +55,15 @@ export default function TaskListView({
   workspaceSlug,
   projectId,
   canManage,
+  canDelete,
+  modifiableIds,
 }: TaskListViewProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const [optimisticTasks, setOptimisticStatus] = useOptimistic(
     tasks,
@@ -78,6 +91,44 @@ export default function TaskListView({
       return current;
     },
   );
+
+  const modifiableSet = useMemo(() => new Set(modifiableIds), [modifiableIds]);
+
+  const selectedVisible = useMemo(
+    () =>
+      optimisticTasksWithDelete.filter(
+        (t) => selectedIds.has(t._id) && modifiableSet.has(t._id),
+      ),
+    [optimisticTasksWithDelete, selectedIds, modifiableSet],
+  );
+
+  const selectableVisible = useMemo(
+    () => optimisticTasksWithDelete.filter((t) => modifiableSet.has(t._id)),
+    [optimisticTasksWithDelete, modifiableSet],
+  );
+
+  const allSelected =
+    selectableVisible.length > 0 &&
+    selectedVisible.length === selectableVisible.length;
+
+  function toggleTask(taskId: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(taskId)) next.delete(taskId);
+      else next.add(taskId);
+      return next;
+    });
+  }
+
+  function toggleSelectAll() {
+    setSelectedIds(
+      allSelected ? new Set() : new Set(selectableVisible.map((t) => t._id)),
+    );
+  }
+
+  function clearSelection() {
+    setSelectedIds(new Set());
+  }
 
   function updateFilter(key: string, value: string) {
     const params = new URLSearchParams(searchParams.toString());
@@ -127,74 +178,218 @@ export default function TaskListView({
     });
   }
 
+  function runBulkUpdate(
+    fields: Pick<BulkUpdateTasksInput, "status" | "priority" | "assigneeId">,
+  ) {
+    const taskIds = selectedVisible.map((t) => t._id);
+    if (taskIds.length === 0) return;
+
+    startTransition(async () => {
+      const result = await callAction(() =>
+        bulkUpdateTasks(workspaceSlug, { taskIds, ...fields }),
+      );
+      if (!result.success) {
+        toast.error(result.error ?? "Failed to update tasks");
+        return;
+      }
+      toast.success(
+        `Updated ${taskIds.length} task${taskIds.length === 1 ? "" : "s"}`,
+      );
+      clearSelection();
+      router.refresh();
+    });
+  }
+
+  function handleBulkDelete() {
+    const taskIds = selectedVisible.map((t) => t._id);
+    if (taskIds.length === 0) return;
+
+    if (
+      !confirm(
+        `Are you sure you want to delete ${taskIds.length} task${taskIds.length === 1 ? "" : "s"}? This cannot be undone.`,
+      )
+    )
+      return;
+
+    startTransition(async () => {
+      const result = await callAction(() =>
+        bulkDeleteTasks(workspaceSlug, { taskIds }),
+      );
+      if (!result.success) {
+        toast.error(result.error ?? "Failed to delete tasks");
+        return;
+      }
+      toast.success(
+        `Deleted ${taskIds.length} task${taskIds.length === 1 ? "" : "s"}`,
+      );
+      clearSelection();
+      router.refresh();
+    });
+  }
+
   return (
     <div className="flex flex-col h-full">
-      {/* Toolbar */}
-      <div className="border-b px-6 py-3 flex items-center gap-3 flex-wrap">
-        {/* Status filter */}
-        <select
-          value={searchParams.get("status") ?? ""}
-          onChange={(e) => updateFilter("status", e.target.value)}
-          className="text-sm border rounded-md px-2 py-1 bg-background"
-        >
-          <option value="">All Status</option>
-          {STATUS_OPTIONS.map((s) => (
-            <option key={s} value={s}>
-              {s.replace("-", " ")}
-            </option>
-          ))}
-        </select>
+      {/* Toolbar: selection active ho to bulk actions, warna filters */}
+      {selectedVisible.length > 0 ? (
+        <div className="border-b bg-muted/30 px-6 py-3 flex items-center gap-3 flex-wrap">
+          <span className="text-sm font-medium">
+            {selectedVisible.length} selected
+          </span>
 
-        {/* Priority filter */}
-        <select
-          value={searchParams.get("priority") ?? ""}
-          onChange={(e) => updateFilter("priority", e.target.value)}
-          className="text-sm border rounded-md px-2 py-1 bg-background"
-        >
-          <option value="">All Priority</option>
-          {PRIORITY_OPTIONS.map((p) => (
-            <option key={p} value={p}>
-              {p}
-            </option>
-          ))}
-        </select>
-
-        {/* Assignee filter */}
-        <select
-          value={searchParams.get("assignee") ?? ""}
-          onChange={(e) => updateFilter("assignee", e.target.value)}
-          className="text-sm border rounded-md px-2 py-1 bg-background"
-        >
-          <option value="">All Assignees</option>
-          {members.map((m) => (
-            <option key={m.userId} value={m.userId}>
-              {m.user.name}
-            </option>
-          ))}
-        </select>
-
-        {hasFilters && (
-          <button
-            onClick={clearFilters}
-            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+          <select
+            value=""
+            disabled={isPending}
+            onChange={(e) =>
+              e.target.value &&
+              runBulkUpdate({ status: e.target.value as TaskItem["status"] })
+            }
+            aria-label="Set status for selected tasks"
+            className="text-sm border rounded-md px-2 py-1 bg-background disabled:opacity-50"
           >
-            <X className="w-3 h-3" />
-            Clear
-          </button>
-        )}
+            <option value="">Status...</option>
+            {STATUS_OPTIONS.map((s) => (
+              <option key={s} value={s}>
+                {s.replace("-", " ")}
+              </option>
+            ))}
+          </select>
 
-        <div className="ml-auto">
-          {canManage && (
+          <select
+            value=""
+            disabled={isPending}
+            onChange={(e) => {
+              const value = e.target.value;
+              if (!value) return;
+              runBulkUpdate({
+                assigneeId: value === UNASSIGNED_VALUE ? "" : value,
+              });
+            }}
+            aria-label="Set assignee for selected tasks"
+            className="text-sm border rounded-md px-2 py-1 bg-background disabled:opacity-50"
+          >
+            <option value="">Assignee...</option>
+            <option value={UNASSIGNED_VALUE}>Unassigned</option>
+            {members.map((m) => (
+              <option key={m.userId} value={m.userId}>
+                {m.user.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value=""
+            disabled={isPending}
+            onChange={(e) =>
+              e.target.value &&
+              runBulkUpdate({
+                priority: e.target.value as TaskItem["priority"],
+              })
+            }
+            aria-label="Set priority for selected tasks"
+            className="text-sm border rounded-md px-2 py-1 bg-background disabled:opacity-50"
+          >
+            <option value="">Priority...</option>
+            {PRIORITY_OPTIONS.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+
+          {canDelete && (
             <button
-              onClick={() => setShowCreateForm(true)}
-              className="flex items-center gap-2 px-3 py-1.5 bg-primary text-primary-foreground rounded-md text-sm hover:bg-primary/90"
+              type="button"
+              onClick={handleBulkDelete}
+              disabled={isPending}
+              className="flex items-center gap-1.5 text-sm text-destructive hover:underline disabled:opacity-50"
             >
-              <Plus className="w-4 h-4" />
-              New Task
+              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+              Delete
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={clearSelection}
+            className="ml-auto flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+          >
+            <X className="w-3 h-3" aria-hidden="true" />
+            Clear selection
+          </button>
+
+          {isPending && (
+            <span className="text-xs text-muted-foreground" aria-live="polite">
+              Applying...
+            </span>
+          )}
         </div>
-      </div>
+      ) : (
+        <div className="border-b px-6 py-3 flex items-center gap-3 flex-wrap">
+          {/* Status filter */}
+          <select
+            value={searchParams.get("status") ?? ""}
+            onChange={(e) => updateFilter("status", e.target.value)}
+            className="text-sm border rounded-md px-2 py-1 bg-background"
+          >
+            <option value="">All Status</option>
+            {STATUS_OPTIONS.map((s) => (
+              <option key={s} value={s}>
+                {s.replace("-", " ")}
+              </option>
+            ))}
+          </select>
+
+          {/* Priority filter */}
+          <select
+            value={searchParams.get("priority") ?? ""}
+            onChange={(e) => updateFilter("priority", e.target.value)}
+            className="text-sm border rounded-md px-2 py-1 bg-background"
+          >
+            <option value="">All Priority</option>
+            {PRIORITY_OPTIONS.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+
+          {/* Assignee filter */}
+          <select
+            value={searchParams.get("assignee") ?? ""}
+            onChange={(e) => updateFilter("assignee", e.target.value)}
+            className="text-sm border rounded-md px-2 py-1 bg-background"
+          >
+            <option value="">All Assignees</option>
+            {members.map((m) => (
+              <option key={m.userId} value={m.userId}>
+                {m.user.name}
+              </option>
+            ))}
+          </select>
+
+          {hasFilters && (
+            <button
+              onClick={clearFilters}
+              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+            >
+              <X className="w-3 h-3" />
+              Clear
+            </button>
+          )}
+
+          <div className="ml-auto">
+            {canManage && (
+              <button
+                onClick={() => setShowCreateForm(true)}
+                className="flex items-center gap-2 px-3 py-1.5 bg-primary text-primary-foreground rounded-md text-sm hover:bg-primary/90"
+              >
+                <Plus className="w-4 h-4" />
+                New Task
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Create Task Form */}
       {showCreateForm && (
@@ -246,6 +441,22 @@ export default function TaskListView({
             <table className="hidden w-full min-w-180 text-sm lg:table">
               <thead className="border-b bg-muted/30 sticky top-0">
                 <tr>
+                  <th className="px-4 py-3 w-10">
+                    <input
+                      type="checkbox"
+                      checked={allSelected}
+                      onChange={toggleSelectAll}
+                      disabled={selectableVisible.length === 0}
+                      ref={(el) => {
+                        if (el) {
+                          el.indeterminate =
+                            selectedVisible.length > 0 && !allSelected;
+                        }
+                      }}
+                      aria-label="Select all tasks"
+                      className="h-4 w-4 align-middle rounded border-input accent-primary disabled:opacity-50"
+                    />
+                  </th>
                   <th className="text-left px-6 py-3 font-medium text-muted-foreground w-[40%]">
                     Title
                   </th>
@@ -278,6 +489,21 @@ export default function TaskListView({
                         "group hover:bg-muted/30 transition-colors",
                       )}
                     >
+                      <td className="px-4 py-3">
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.has(task._id)}
+                          onChange={() => toggleTask(task._id)}
+                          disabled={!modifiableSet.has(task._id)}
+                          aria-label={`Select task: ${task.title}`}
+                          title={
+                            modifiableSet.has(task._id)
+                              ? undefined
+                              : "You do not have permission to modify this task"
+                          }
+                          className="h-4 w-4 align-middle rounded border-input accent-primary disabled:opacity-50"
+                        />
+                      </td>
                       <td className="px-6 py-3">
                         <div className="flex items-center gap-2">
                           <Link
@@ -367,12 +593,13 @@ export default function TaskListView({
                           </span>
                         )}
                       </td>
-                      {canManage && (
+                      {canDelete && (
                         <td className="px-4 py-3">
                           <button
                             type="button"
                             onClick={() => handleDelete(task._id)}
                             disabled={isPending}
+                            aria-label={`Delete task: ${task.title}`}
                             className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-xs text-destructive hover:underline disabled:opacity-50"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -397,6 +624,14 @@ export default function TaskListView({
                   <div key={task._id} className="p-4 space-y-2">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.has(task._id)}
+                          onChange={() => toggleTask(task._id)}
+                          disabled={!modifiableSet.has(task._id)}
+                          aria-label={`Select task: ${task.title}`}
+                          className="h-4 w-4 shrink-0 rounded border-input accent-primary disabled:opacity-50"
+                        />
                         <Link
                           href={`/${workspaceSlug}/projects/${projectId}/tasks/${task._id}`}
                           className="font-medium hover:underline hover:text-primary transition-colors"
@@ -413,13 +648,13 @@ export default function TaskListView({
                           </span>
                         )}
                       </div>
-                      {canManage && (
+                      {canDelete && (
                         <button
                           type="button"
                           onClick={() => handleDelete(task._id)}
                           disabled={isPending}
                           className="shrink-0 text-destructive disabled:opacity-50"
-                          aria-label="Delete task"
+                          aria-label={`Delete task: ${task.title}`}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>

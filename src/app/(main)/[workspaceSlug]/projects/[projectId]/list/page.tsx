@@ -1,4 +1,8 @@
-import { requireWorkspaceMember, hasPermission } from "@/lib/authorization";
+import {
+  requireWorkspaceMember,
+  hasPermission,
+  canModifyTask,
+} from "@/lib/authorization";
 import { getProjectById } from "@/lib/dal/project";
 import { getTasksByProject } from "@/lib/dal/task";
 import { getWorkspaceMembers } from "@/lib/dal/members";
@@ -27,7 +31,7 @@ export default async function ListPage({ params, searchParams }: Props) {
   const { workspaceSlug, projectId } = await params;
   const filters = await searchParams;
 
-  const { membership } = await requireWorkspaceMember(workspaceSlug);
+  const { user, membership } = await requireWorkspaceMember(workspaceSlug);
   const project = await getProjectById(projectId);
 
   if (!project || project.workspaceId !== membership.workspaceId) {
@@ -43,7 +47,13 @@ export default async function ListPage({ params, searchParams }: Props) {
     getWorkspaceMembers(membership.workspaceId),
   ]);
 
-  const canManage = hasPermission(membership.role as MemberRole, "task_create");
+  const role = membership.role as MemberRole;
+  const canManage = hasPermission(role, "task_create");
+  const canDelete = hasPermission(role, "task_delete");
+
+  const modifiableIds = tasks
+    .filter((task) => canModifyTask(task, user.id, role))
+    .map((task) => task._id);
 
   return (
     <TaskListView
@@ -52,6 +62,8 @@ export default async function ListPage({ params, searchParams }: Props) {
       workspaceSlug={workspaceSlug}
       projectId={projectId}
       canManage={canManage}
+      canDelete={canDelete}
+      modifiableIds={modifiableIds}
     />
   );
 }
