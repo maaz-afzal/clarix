@@ -34,6 +34,7 @@ import {
 } from "@/lib/resource-access";
 import { deleteTasksWithRelated } from "@/lib/cascade";
 import { scheduleProjectBroadcast } from "@/lib/pusher";
+import { spawnNextRecurrence } from "@/lib/recurrence";
 
 interface TaskActionResult {
   success: boolean;
@@ -181,10 +182,44 @@ export async function updateTask(
       }
       if (result.data.priority !== undefined)
         updateData.priority = result.data.priority;
-      if (result.data.dueDate !== undefined)
+      if (result.data.dueDate !== undefined) {
+        const clearingDueDate = !result.data.dueDate;
+
+        if (
+          clearingDueDate &&
+          task.recurrence &&
+          result.data.recurrence === undefined
+        ) {
+          return {
+            success: false,
+            error:
+              "Recurring tasks need a due date. Clear the recurrence first or set a new due date.",
+          };
+        }
+
         updateData.dueDate = result.data.dueDate
           ? new Date(result.data.dueDate)
           : null;
+      }
+      if (result.data.recurrence !== undefined) {
+        if (result.data.recurrence === null) {
+          updateData.recurrence = null;
+        } else {
+          const effectiveDueDate =
+            result.data.dueDate !== undefined
+              ? result.data.dueDate
+              : task.dueDate;
+
+          if (!effectiveDueDate) {
+            return {
+              success: false,
+              error: "Recurring tasks need a due date",
+            };
+          }
+
+          updateData.recurrence = { frequency: result.data.recurrence };
+        }
+      }
       if (result.data.assigneeId !== undefined) {
         updateData.assigneeId = result.data.assigneeId
           ? new mongoose.Types.ObjectId(result.data.assigneeId)
@@ -241,6 +276,10 @@ export async function updateTask(
             to: result.data.status,
           },
         );
+
+        if (result.data.status === "done" && task.recurrence) {
+          await spawnNextRecurrence(taskId, userId);
+        }
       }
 
       revalidateProject(workspaceSlug, task.projectId.toString());
@@ -311,7 +350,7 @@ export async function updateTaskPositions(
         _id: { $in: cleaned.map((u) => u.taskId) },
         workspaceId: new mongoose.Types.ObjectId(membership.workspaceId),
       })
-        .select("completedAt status createdBy assigneeId projectId")
+        .select("completedAt status createdBy assigneeId projectId recurrence")
         .lean();
 
       const byId = new Map(existing.map((t) => [t._id.toString(), t]));
@@ -356,6 +395,17 @@ export async function updateTaskPositions(
         );
         for (const projectId of projectIds) {
           scheduleProjectBroadcast(projectId);
+        }
+        for (const u of cleaned) {
+          const current = byId.get(u.taskId);
+          if (
+            current &&
+            u.status === "done" &&
+            current.status !== "done" &&
+            current.recurrence
+          ) {
+            await spawnNextRecurrence(current._id.toString(), userId);
+          }
         }
       }
 
@@ -559,7 +609,7 @@ export async function bulkUpdateTasks(
         workspaceId: new mongoose.Types.ObjectId(membership.workspaceId),
       })
         .select(
-          "title status completedAt assigneeId projectId workspaceId createdBy",
+          "title status completedAt assigneeId projectId workspaceId createdBy recurrence",
         )
         .lean();
 
@@ -629,6 +679,14 @@ export async function bulkUpdateTasks(
             message: `You have been assigned a task: "${task.title}"`,
             link: `/${workspaceSlug}/projects/${task.projectId.toString()}/tasks/${task._id.toString()}`,
           });
+        }
+      }
+
+      if (status === "done") {
+        for (const task of tasks) {
+          if (task.status !== "done" && task.recurrence) {
+            await spawnNextRecurrence(task._id.toString(), userId);
+          }
         }
       }
 
