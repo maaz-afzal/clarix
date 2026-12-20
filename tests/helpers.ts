@@ -13,6 +13,7 @@ import Attachment from "@/models/Attachment";
 import Notification from "@/models/Notification";
 import Invitation from "@/models/Invitation";
 import PasswordResetToken from "@/models/PasswordResetToken";
+import ProjectTemplate from "@/models/ProjectTemplate";
 
 type Id = mongoose.Types.ObjectId;
 type WithId = { _id: Id };
@@ -31,6 +32,7 @@ export async function resetDb() {
     Notification.deleteMany({}),
     Invitation.deleteMany({}),
     PasswordResetToken.deleteMany({}),
+    ProjectTemplate.deleteMany({}),
   ]);
 }
 
