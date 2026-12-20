@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import Sidebar from "@/components/layout/Sidebar";
 import CommandPalette from "@/components/search/command-palette";
+import CopilotDrawer from "@/components/ai/copilot-drawer";
 import { Menu, Search } from "lucide-react";
 import { getPusherClient } from "@/lib/pusher-client";
 
@@ -47,9 +48,8 @@ export default function WorkspaceShell({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(initialUnreadCount);
-  const [prevInitialUnreadCount, setPrevInitialUnreadCount] = useState(
-    initialUnreadCount,
-  );
+  const [prevInitialUnreadCount, setPrevInitialUnreadCount] =
+    useState(initialUnreadCount);
 
   if (initialUnreadCount !== prevInitialUnreadCount) {
     setPrevInitialUnreadCount(initialUnreadCount);
@@ -177,6 +177,8 @@ export default function WorkspaceShell({
           <div className="mx-auto w-full max-w-screen-2xl">{children}</div>
         </main>
       </div>
+
+      <CopilotDrawer workspaceSlug={workspaceSlug} />
     </div>
   );
 }
