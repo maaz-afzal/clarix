@@ -28,3 +28,24 @@ export const generateTaskBreakdownSchema = z.object({
 export type GenerateTaskBreakdownInput = z.infer<
   typeof generateTaskBreakdownSchema
 >;
+
+export const copilotChatRequestSchema = z.object({
+  workspaceSlug: z.string().min(1),
+  messages: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        content: z
+          .string()
+          .min(1, "Message cannot be empty")
+          .max(2000, "Message cannot exceed 2000 characters"),
+      }),
+    )
+    .min(1, "Message is required")
+    .max(10, "Conversation is too long")
+    .refine((messages) => messages[messages.length - 1].role === "user", {
+      message: "The last message must be from the user",
+    }),
+});
+
+export type CopilotChatRequest = z.infer<typeof copilotChatRequestSchema>;
