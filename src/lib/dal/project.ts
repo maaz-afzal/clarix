@@ -1,6 +1,7 @@
 import { cache } from "react";
 import connectDB from "@/lib/db";
 import Project from "@/models/Project";
+import ProjectTemplate from "@/models/ProjectTemplate";
 import Task from "@/models/Task";
 import mongoose from "mongoose";
 
@@ -115,6 +116,40 @@ export async function getProjectsForNav(
     }));
   } catch (error) {
     console.error("Failed to fetch nav projects:", error);
+    return [];
+  }
+}
+
+export interface ProjectTemplateItem {
+  _id: string;
+  name: string;
+  description?: string;
+  color: string;
+  taskCount: number;
+  createdAt: string;
+}
+
+export async function getProjectTemplates(
+  workspaceId: string,
+): Promise<ProjectTemplateItem[]> {
+  try {
+    await connectDB();
+
+    const templates = await ProjectTemplate.find({ workspaceId })
+      .select("name description color tasks createdAt")
+      .sort({ createdAt: -1 })
+      .lean();
+
+    return templates.map((t) => ({
+      _id: t._id.toString(),
+      name: t.name,
+      description: t.description,
+      color: t.color,
+      taskCount: t.tasks.length,
+      createdAt: t.createdAt.toISOString(),
+    }));
+  } catch (error) {
+    console.error("Failed to fetch project templates:", error);
     return [];
   }
 }
