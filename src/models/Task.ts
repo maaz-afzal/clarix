@@ -13,6 +13,7 @@ export interface ITask extends Document {
   dueDate?: Date;
   position: number;
   completedAt?: Date | null;
+  blockedBy: mongoose.Types.ObjectId[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -69,6 +70,12 @@ const TaskSchema = new Schema<ITask>(
       type: Date,
       default: null,
     },
+    blockedBy: [
+      {
+        type: Schema.Types.ObjectId,
+        ref: "Task",
+      },
+    ],
   },
   {
     timestamps: true,
