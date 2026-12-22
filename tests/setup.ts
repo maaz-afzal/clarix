@@ -24,7 +24,8 @@ vi.mock("next/navigation", () => ({
     throw new Error("NEXT_NOT_FOUND");
   },
   unstable_rethrow: (error: unknown) => {
-    if (error instanceof Error && error.message.startsWith("NEXT_")) throw error;
+    if (error instanceof Error && error.message.startsWith("NEXT_"))
+      throw error;
   },
 }));
 
@@ -38,6 +39,10 @@ vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/cloudinary", () => ({
   default: {},
   uploadFile: vi.fn(),
+  uploadAvatar: vi.fn(),
+  avatarPublicId: (userId: string) => `clarix/avatars/${userId}`,
+  AVATAR_FOLDER: "clarix/avatars",
+  AVATAR_SIZE: 256,
   deleteFile: vi.fn().mockResolvedValue(undefined),
 }));
 
