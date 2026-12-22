@@ -4,12 +4,18 @@ import connectDB from "@/lib/db";
 import User from "@/models/User";
 import ProfileForm from "@/components/settings/profile-form";
 import EmailNotificationsToggle from "@/components/settings/email-notifications-toggle";
+import TourRestartButton from "@/components/settings/tour-restart-button";
 import { normalizeEmailPreferences } from "@/lib/email-preferences";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Profile Settings" };
 
-export default async function ProfilePage() {
+type Props = {
+  params: Promise<{ workspaceSlug: string }>;
+};
+
+export default async function ProfilePage({ params }: Props) {
+  const { workspaceSlug } = await params;
   const session = await auth();
 
   if (!session?.user) {
@@ -45,6 +51,16 @@ export default async function ProfilePage() {
           dbUser?.emailNotifications,
         )}
       />
+
+      <div className="border rounded-xl p-6 bg-card space-y-3">
+        <div>
+          <h2 className="text-sm font-semibold">Product tour</h2>
+          <p className="text-xs text-muted-foreground mt-1">
+            Replay the guided tour of your dashboard.
+          </p>
+        </div>
+        <TourRestartButton workspaceSlug={workspaceSlug} />
+      </div>
     </div>
   );
 }
