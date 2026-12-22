@@ -29,6 +29,11 @@ export interface TaskItem {
     title: string;
     status: "todo" | "in-progress" | "in-review" | "done";
   }[];
+  labels: {
+    _id: string;
+    name: string;
+    color: string;
+  }[];
   createdAt: string;
   updatedAt: string;
 }
@@ -45,6 +50,12 @@ interface PopulatedDependency {
   status: ITask["status"];
 }
 
+interface PopulatedLabel {
+  _id: mongoose.Types.ObjectId;
+  name: string;
+  color: string;
+}
+
 type LeanTaskDoc = {
   _id: mongoose.Types.ObjectId;
   projectId: mongoose.Types.ObjectId;
@@ -55,6 +66,7 @@ type LeanTaskDoc = {
   priority: ITask["priority"];
   assigneeId: PopulatedAssignee | null;
   blockedBy?: PopulatedDependency[];
+  labels?: PopulatedLabel[];
   createdBy: mongoose.Types.ObjectId;
   dueDate?: Date;
   position: number;
@@ -86,6 +98,11 @@ function toTaskItem(task: LeanTaskDoc): TaskItem {
       _id: dep._id.toString(),
       title: dep.title,
       status: dep.status,
+    })),
+    labels: (task.labels ?? []).map((label) => ({
+      _id: label._id.toString(),
+      name: label.name,
+      color: label.color,
     })),
     createdBy: task.createdBy.toString(),
     dueDate: task.dueDate?.toISOString(),
@@ -119,6 +136,7 @@ export async function getTasksByProject(
     status?: string;
     priority?: string;
     assigneeId?: string;
+    labelId?: string;
   },
 ): Promise<TaskItem[]> {
   try {
@@ -133,6 +151,9 @@ export async function getTasksByProject(
     if (filters?.assigneeId) {
       query.assigneeId = new mongoose.Types.ObjectId(filters.assigneeId);
     }
+    if (filters?.labelId && mongoose.isValidObjectId(filters.labelId)) {
+      query.labels = new mongoose.Types.ObjectId(filters.labelId);
+    }
 
     const tasks = await Task.find(query)
       .populate<{
@@ -141,6 +162,9 @@ export async function getTasksByProject(
       .populate<{
         blockedBy: PopulatedDependency[];
       }>("blockedBy", "title status")
+      .populate<{
+        labels: PopulatedLabel[];
+      }>("labels", "name color")
       .sort({ position: 1 })
       .lean();
 
@@ -167,6 +191,7 @@ export async function getTasksByWorkspace(
         "blockedBy",
         "title status",
       )
+      .populate<{ labels: PopulatedLabel[] }>("labels", "name color")
       .sort({ projectId: 1, position: 1 })
       .lean();
 
@@ -263,6 +288,9 @@ export const getTaskById = cache(
         .populate<{
           blockedBy: PopulatedDependency[];
         }>("blockedBy", "title status")
+        .populate<{
+          labels: PopulatedLabel[];
+        }>("labels", "name color")
         .lean();
 
       if (!task) return null;
