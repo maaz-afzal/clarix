@@ -35,7 +35,7 @@ export async function uploadFile(
         else if (result) {
           let format = result.format;
           if (!format) {
-            const ext = fileName.split('.').pop()?.toLowerCase();
+            const ext = fileName.split(".").pop()?.toLowerCase();
             if (ext) format = ext;
           }
           resolve({
@@ -59,4 +59,50 @@ export async function deleteFile(
   resourceType: string = "image",
 ): Promise<void> {
   await cloudinary.uploader.destroy(publicId, { resource_type: resourceType });
+}
+
+export const AVATAR_FOLDER = "clarix/avatars";
+export const AVATAR_SIZE = 256;
+
+export function avatarPublicId(userId: string): string {
+  return `${AVATAR_FOLDER}/${userId}`;
+}
+
+export async function uploadAvatar(
+  buffer: Buffer,
+  userId: string,
+): Promise<UploadResult> {
+  return new Promise((resolve, reject) => {
+    const uploadStream = cloudinary.uploader.upload_stream(
+      {
+        folder: AVATAR_FOLDER,
+        resource_type: "image",
+        public_id: userId,
+        overwrite: true,
+        transformation: [
+          {
+            width: AVATAR_SIZE,
+            height: AVATAR_SIZE,
+            crop: "fill",
+            gravity: "face",
+          },
+        ],
+      },
+      (error, result) => {
+        if (error) reject(error);
+        else if (result) {
+          resolve({
+            url: result.secure_url,
+            publicId: result.public_id,
+            fileName: "avatar",
+            fileSize: result.bytes,
+            format: result.format || "jpg",
+            resourceType: result.resource_type,
+          });
+        }
+      },
+    );
+
+    uploadStream.end(buffer);
+  });
 }
