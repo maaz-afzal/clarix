@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import connectDB from "@/lib/db";
 import User from "@/models/User";
 import ProfileForm from "@/components/settings/profile-form";
+import ChangePasswordForm from "@/components/settings/change-password-form";
 import EmailNotificationsToggle from "@/components/settings/email-notifications-toggle";
 import TourRestartButton from "@/components/settings/tour-restart-button";
 import { normalizeEmailPreferences } from "@/lib/email-preferences";
@@ -24,8 +25,10 @@ export default async function ProfilePage({ params }: Props) {
 
   await connectDB();
   const dbUser = await User.findById(session.user.id)
-    .select("emailNotifications")
+    .select("emailNotifications password")
     .lean();
+
+  const hasPassword = Boolean(dbUser?.password);
 
   const user = {
     name: session.user.name ?? "",
@@ -45,6 +48,18 @@ export default async function ProfilePage({ params }: Props) {
       <div className="border rounded-xl p-6 bg-card">
         <ProfileForm user={user} />
       </div>
+
+      {hasPassword && (
+        <div className="border rounded-xl p-6 bg-card space-y-4">
+          <div>
+            <h2 className="text-sm font-semibold">Password</h2>
+            <p className="text-xs text-muted-foreground mt-1">
+              Change your password. You&apos;ll stay signed in on this device.
+            </p>
+          </div>
+          <ChangePasswordForm />
+        </div>
+      )}
 
       <EmailNotificationsToggle
         initialPreferences={normalizeEmailPreferences(
