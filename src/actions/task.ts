@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import connectDB from "@/lib/db";
 import Task from "@/models/Task";
+import Label from "@/models/Label";
 import Activity from "@/models/Activity";
 import User from "@/models/User";
 import { logActivity } from "@/lib/activity-log";
@@ -219,6 +220,29 @@ export async function updateTask(
 
           updateData.recurrence = { frequency: result.data.recurrence };
         }
+      }
+      if (result.data.labelIds !== undefined) {
+        const uniqueLabelIds = [...new Set(result.data.labelIds)];
+
+        if (uniqueLabelIds.length > 0) {
+          const labelCount = await Label.countDocuments({
+            _id: {
+              $in: uniqueLabelIds.map((id) => new mongoose.Types.ObjectId(id)),
+            },
+            workspaceId: task.workspaceId,
+          });
+
+          if (labelCount !== uniqueLabelIds.length) {
+            return {
+              success: false,
+              error: "One or more labels were not found",
+            };
+          }
+        }
+
+        updateData.labels = uniqueLabelIds.map(
+          (id) => new mongoose.Types.ObjectId(id),
+        );
       }
       if (result.data.assigneeId !== undefined) {
         updateData.assigneeId = result.data.assigneeId
