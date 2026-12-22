@@ -11,6 +11,7 @@ import {
   type UpdateEmailNotificationsInput,
 } from "@/lib/validations/user";
 import { safeAction } from "@/lib/errors";
+import { avatarPublicId, deleteFile } from "@/lib/cloudinary";
 
 interface UserActionResult {
   success: boolean;
@@ -42,6 +43,28 @@ export async function updateProfile(
     } catch (error) {
       console.error("Profile update error:", error);
       return { success: false, error: "Failed to update profile" };
+    }
+  });
+}
+
+export async function removeAvatar(): Promise<UserActionResult> {
+  return safeAction(async () => {
+    const session = await auth();
+    if (!session?.user?.id) throw new Error("UNAUTHENTICATED");
+
+    try {
+      await connectDB();
+
+      await deleteFile(avatarPublicId(session.user.id), "image");
+
+      await User.findByIdAndUpdate(session.user.id, { image: null });
+
+      revalidatePath("/");
+
+      return { success: true };
+    } catch (error) {
+      console.error("Avatar removal error:", error);
+      return { success: false, error: "Failed to remove avatar" };
     }
   });
 }
