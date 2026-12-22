@@ -6,6 +6,7 @@ import {
 import { getProjectById } from "@/lib/dal/project";
 import { getTasksByProject, getTaskFilters } from "@/lib/dal/task";
 import { getWorkspaceMembers } from "@/lib/dal/members";
+import { getLabelsByWorkspace } from "@/lib/dal/label";
 import { notFound } from "next/navigation";
 import TaskListView from "@/components/tasks/task-list-view";
 import type { MemberRole } from "@/lib/authorization";
@@ -24,6 +25,7 @@ type Props = {
     status?: string;
     priority?: string;
     assignee?: string;
+    label?: string;
   }>;
 };
 
@@ -38,14 +40,16 @@ export default async function ListPage({ params, searchParams }: Props) {
     notFound();
   }
 
-  const [tasks, members, savedFilters] = await Promise.all([
+  const [tasks, members, savedFilters, labels] = await Promise.all([
     getTasksByProject(projectId, {
       status: filters.status,
       priority: filters.priority,
       assigneeId: filters.assignee,
+      labelId: filters.label,
     }),
     getWorkspaceMembers(membership.workspaceId),
     getTaskFilters(membership.workspaceId, user.id),
+    getLabelsByWorkspace(membership.workspaceId),
   ]);
 
   const role = membership.role as MemberRole;
@@ -60,6 +64,7 @@ export default async function ListPage({ params, searchParams }: Props) {
     <TaskListView
       tasks={tasks}
       members={members}
+      labels={labels}
       workspaceSlug={workspaceSlug}
       projectId={projectId}
       canManage={canManage}

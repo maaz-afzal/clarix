@@ -1,6 +1,7 @@
 import { getTaskComments, getTaskActivity } from "@/lib/dal/comments";
 import { getWorkspaceMembers } from "@/lib/dal/members";
 import { getTaskAttachments } from "@/lib/dal/attachments";
+import { getLabelsByWorkspace } from "@/lib/dal/label";
 import { getTasksByProject, type TaskItem } from "@/lib/dal/task";
 import { canModifyTask, type MemberRole } from "@/lib/authorization";
 import CommentSection from "./comment-section";
@@ -64,10 +65,11 @@ export async function TaskSidebarPanels({
   currentUserId: string;
   currentRole: string;
 }) {
-  const [members, attachments, projectTasks] = await Promise.all([
+  const [members, attachments, projectTasks, labels] = await Promise.all([
     getWorkspaceMembers(workspaceId),
     getTaskAttachments(task._id),
     getTasksByProject(projectId),
+    getLabelsByWorkspace(workspaceId),
   ]);
 
   const canModify = canModifyTask(
@@ -81,6 +83,7 @@ export async function TaskSidebarPanels({
       <TaskEditSidebar
         task={task}
         members={members}
+        labels={labels}
         workspaceSlug={workspaceSlug}
       />
       <div className="mt-4 border-t pt-4">

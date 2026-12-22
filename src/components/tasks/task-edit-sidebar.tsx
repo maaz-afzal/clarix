@@ -2,10 +2,18 @@
 
 import { useId, useState, useTransition } from "react";
 import toast from "react-hot-toast";
+import { Check, ChevronDown } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
 import { updateTask } from "@/actions/task";
 import { type UpdateTaskInput } from "@/lib/validations/task";
 import type { TaskItem } from "@/lib/dal/task";
 import type { MemberWithUser } from "@/lib/dal/members";
+import type { LabelItem } from "@/lib/dal/label";
 import PrioritySuggester from "@/components/ai/priority-suggester";
 
 const STATUS_OPTIONS = [
@@ -32,12 +40,14 @@ const RECURRENCE_OPTIONS = [
 interface TaskEditSidebarProps {
   task: TaskItem;
   members: MemberWithUser[];
+  labels: LabelItem[];
   workspaceSlug: string;
 }
 
 export default function TaskEditSidebar({
   task,
   members,
+  labels,
   workspaceSlug,
 }: TaskEditSidebarProps) {
   const uid = useId();
@@ -90,6 +100,22 @@ export default function TaskEditSidebar({
       });
       if (!result.success) {
         toast.error(result.error ?? "Could not update task");
+      }
+    });
+  }
+
+  function toggleLabel(labelId: string) {
+    const current = task.labels.map((l) => l._id);
+    const next = current.includes(labelId)
+      ? current.filter((id) => id !== labelId)
+      : [...current, labelId];
+
+    startTransition(async () => {
+      const result = await updateTask(workspaceSlug, task._id, {
+        labelIds: next,
+      });
+      if (!result.success) {
+        toast.error(result.error ?? "Could not update labels");
       }
     });
   }
@@ -214,6 +240,82 @@ export default function TaskEditSidebar({
             </option>
           ))}
         </select>
+      </div>
+
+      {/* Labels */}
+      <div className="space-y-1.5">
+        <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+          Labels
+        </span>
+        <DropdownMenu>
+          {/* Base UI Trigger khud <button> render karta hai — render prop
+              se hamara custom button use hota hai (nested button nahi). */}
+          <DropdownMenuTrigger
+            render={
+              <button
+                type="button"
+                disabled={isPending}
+                aria-label="Edit labels"
+                className="w-full flex items-center justify-between gap-2 px-3 py-2 border rounded-lg text-sm bg-background hover:bg-accent/50 transition-colors disabled:opacity-50"
+              />
+            }
+          >
+            {task.labels.length === 0 ? (
+              <span className="text-muted-foreground">No labels</span>
+            ) : (
+              <span className="flex flex-wrap gap-1">
+                {task.labels.map((label) => (
+                  <span
+                    key={label._id}
+                    className="inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px]"
+                  >
+                    <span
+                      className="h-1.5 w-1.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: label.color }}
+                      aria-hidden="true"
+                    />
+                    {label.name}
+                  </span>
+                ))}
+              </span>
+            )}
+            <ChevronDown
+              className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-56">
+            {labels.length === 0 ? (
+              <p className="px-2 py-1.5 text-xs text-muted-foreground">
+                No labels yet — create them in Settings → Labels
+              </p>
+            ) : (
+              labels.map((label) => {
+                const applied = task.labels.some(
+                  (l) => l._id === label._id,
+                );
+                return (
+                  <DropdownMenuItem
+                    key={label._id}
+                    // Multi-select: menu khula rahe taake lagataar
+                    // labels toggle kiye ja sakein.
+                    closeOnClick={false}
+                    onClick={() => toggleLabel(label._id)}
+                    className="flex items-center gap-2"
+                  >
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: label.color }}
+                      aria-hidden="true"
+                    />
+                    <span className="flex-1 truncate">{label.name}</span>
+                    {applied && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
+                  </DropdownMenuItem>
+                );
+              })
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       {isPending && <p className="text-xs text-muted-foreground">Saving...</p>}

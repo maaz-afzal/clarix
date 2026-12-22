@@ -153,6 +153,25 @@ export default function TaskCard({
         </p>
       )}
 
+      {/* Labels */}
+      {task.labels.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1">
+          {task.labels.map((label) => (
+            <span
+              key={label._id}
+              className="inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] text-muted-foreground"
+            >
+              <span
+                className="h-1.5 w-1.5 shrink-0 rounded-full"
+                style={{ backgroundColor: label.color }}
+                aria-hidden="true"
+              />
+              {label.name}
+            </span>
+          ))}
+        </div>
+      )}
+
       {/* Footer */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">

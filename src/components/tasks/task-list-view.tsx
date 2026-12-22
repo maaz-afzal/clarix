@@ -15,6 +15,7 @@ import { deleteTaskFilter } from "@/actions/saved-filter";
 import { callAction } from "@/lib/call-action";
 import type { TaskItem, SavedFilterItem } from "@/lib/dal/task";
 import type { MemberWithUser } from "@/lib/dal/members";
+import type { LabelItem } from "@/lib/dal/label";
 import type { BulkUpdateTasksInput } from "@/lib/validations/task";
 import CreateTaskForm from "./create-task-form";
 import SaveViewDialog from "./save-view-dialog";
@@ -44,6 +45,7 @@ const STATUS_COLORS: Record<string, string> = {
 interface TaskListViewProps {
   tasks: TaskItem[];
   members: MemberWithUser[];
+  labels: LabelItem[];
   workspaceSlug: string;
   projectId: string;
   canManage: boolean;
@@ -55,6 +57,7 @@ interface TaskListViewProps {
 export default function TaskListView({
   tasks,
   members,
+  labels,
   workspaceSlug,
   projectId,
   canManage,
@@ -149,7 +152,8 @@ export default function TaskListView({
   const hasFilters =
     searchParams.has("status") ||
     searchParams.has("priority") ||
-    searchParams.has("assignee");
+    searchParams.has("assignee") ||
+    searchParams.has("label");
 
   function handleStatusChange(taskId: string, newStatus: string) {
     const status = newStatus as TaskItem["status"];
@@ -399,6 +403,23 @@ export default function TaskListView({
             ))}
           </select>
 
+          {/* Label filter */}
+          {labels.length > 0 && (
+            <select
+              value={searchParams.get("label") ?? ""}
+              onChange={(e) => updateFilter("label", e.target.value)}
+              aria-label="Filter by label"
+              className="text-sm border rounded-md px-2 py-1 bg-background"
+            >
+              <option value="">All Labels</option>
+              {labels.map((label) => (
+                <option key={label._id} value={label._id}>
+                  {label.name}
+                </option>
+              ))}
+            </select>
+          )}
+
           {hasFilters && (
             <button
               onClick={clearFilters}
@@ -606,6 +627,23 @@ export default function TaskListView({
                             {task.description}
                           </p>
                         )}
+                        {task.labels.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-1 mt-1">
+                            {task.labels.map((label) => (
+                              <span
+                                key={label._id}
+                                className="inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] text-muted-foreground"
+                              >
+                                <span
+                                  className="h-1.5 w-1.5 shrink-0 rounded-full"
+                                  style={{ backgroundColor: label.color }}
+                                  aria-hidden="true"
+                                />
+                                {label.name}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         <select
@@ -751,6 +789,24 @@ export default function TaskListView({
                       <p className="text-xs text-muted-foreground line-clamp-1">
                         {task.description}
                       </p>
+                    )}
+
+                    {task.labels.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1">
+                        {task.labels.map((label) => (
+                          <span
+                            key={label._id}
+                            className="inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] text-muted-foreground"
+                          >
+                            <span
+                              className="h-1.5 w-1.5 shrink-0 rounded-full"
+                              style={{ backgroundColor: label.color }}
+                              aria-hidden="true"
+                            />
+                            {label.name}
+                          </span>
+                        ))}
+                      </div>
                     )}
 
                     <div className="flex flex-wrap items-center gap-2 pt-1">
