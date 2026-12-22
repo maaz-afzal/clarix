@@ -4,6 +4,7 @@ import { requireWorkspaceMember } from "@/lib/authorization";
 import { hasPermission, type MemberRole } from "@/lib/authorization";
 import WorkspaceSettingsForm from "@/components/settings/workspace-setting-form";
 import DangerZone from "@/components/settings/danger-zone";
+import type { WorkspaceColor } from "@/lib/validations/workspace";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -39,6 +40,7 @@ export default async function SettingsPage({ params }: Props) {
           workspaceSlug={workspaceSlug}
           name={workspace.name}
           description={workspace.description ?? ""}
+          color={workspace.color as WorkspaceColor}
           slug={workspace.slug}
         />
       ) : (
@@ -64,8 +66,8 @@ export default async function SettingsPage({ params }: Props) {
             </div>
           )}
           <p className="text-xs text-muted-foreground">
-            Your role is {membership.role} - you don&apos;t have permission to edit
-            settings
+            Your role is {membership.role} - you don&apos;t have permission to
+            edit settings
           </p>
         </div>
       )}

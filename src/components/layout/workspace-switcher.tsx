@@ -4,12 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ChevronDown, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { DEFAULT_WORKSPACE_COLOR } from "@/lib/validations/workspace";
 
 interface Workspace {
   _id: string;
   name: string;
   slug: string;
   role: string;
+  color?: string;
 }
 
 interface WorkspaceSwitcherProps {
@@ -32,6 +34,10 @@ export default function WorkspaceSwitcher({
   const ref = useRef<HTMLDivElement>(null);
 
   const canSwitchWorkspace = workspaces.length > 1;
+
+  const currentColor =
+    workspaces.find((w) => w.slug === currentSlug)?.color ??
+    DEFAULT_WORKSPACE_COLOR;
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -87,8 +93,11 @@ export default function WorkspaceSwitcher({
             isCollapsed ? "justify-center" : "gap-2.5",
           )}
         >
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary">
-            <span className="text-xs font-bold text-primary-foreground">
+          <div
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md"
+            style={{ backgroundColor: currentColor }}
+          >
+            <span className="text-xs font-bold text-white">
               {workspaceName[0]?.toUpperCase()}
             </span>
           </div>
@@ -136,8 +145,14 @@ export default function WorkspaceSwitcher({
                     isCurrent ? "bg-accent" : "hover:bg-accent",
                   )}
                 >
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-muted">
-                    <span className="text-xs font-semibold">
+                  <div
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md"
+                    style={{
+                      backgroundColor:
+                        workspace.color ?? DEFAULT_WORKSPACE_COLOR,
+                    }}
+                  >
+                    <span className="text-xs font-semibold text-white">
                       {workspace.name[0]?.toUpperCase()}
                     </span>
                   </div>

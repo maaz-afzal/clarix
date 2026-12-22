@@ -5,7 +5,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 
 import {
   updateWorkspaceSchema,
+  WORKSPACE_COLORS,
   type UpdateWorkspaceInput,
+  type WorkspaceColor,
 } from "@/lib/validations/workspace";
 
 import { updateWorkspace } from "@/actions/workspace";
@@ -16,6 +18,7 @@ type WorkspaceSettingsFormProps = {
   workspaceSlug: string;
   name: string;
   description: string;
+  color: WorkspaceColor;
   slug: string;
 };
 
@@ -23,6 +26,7 @@ export default function WorkspaceSettingsForm({
   workspaceSlug,
   name,
   description,
+  color,
   slug,
 }: WorkspaceSettingsFormProps) {
   const router = useRouter();
@@ -30,14 +34,19 @@ export default function WorkspaceSettingsForm({
   const {
     register,
     handleSubmit,
+    watch,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<UpdateWorkspaceInput>({
     resolver: zodResolver(updateWorkspaceSchema),
     defaultValues: {
       name,
       description,
+      color,
     },
   });
+
+  const selectedColor = watch("color");
 
   const onSubmit = async (data: UpdateWorkspaceInput) => {
     try {
@@ -92,6 +101,43 @@ export default function WorkspaceSettingsForm({
             {errors.description.message}
           </p>
         )}
+      </div>
+
+      <div className="space-y-2">
+        <span
+          id="workspace-color-label"
+          className="text-sm font-medium block"
+        >
+          Workspace Color
+        </span>
+        <div
+          role="group"
+          aria-labelledby="workspace-color-label"
+          className="flex gap-2 flex-wrap"
+        >
+          {WORKSPACE_COLORS.map((workspaceColor) => (
+            <button
+              key={workspaceColor}
+              type="button"
+              onClick={() => setValue("color", workspaceColor)}
+              disabled={isSubmitting}
+              aria-label={`Color ${workspaceColor}`}
+              aria-pressed={selectedColor === workspaceColor}
+              className="w-7 h-7 rounded-full transition-transform hover:scale-110 disabled:opacity-50 flex items-center justify-center"
+              style={{ backgroundColor: workspaceColor }}
+            >
+              {selectedColor === workspaceColor && (
+                <span aria-hidden="true" className="text-white text-xs font-bold">
+                  ✓
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+        <input type="hidden" {...register("color")} />
+        <p className="text-sm text-muted-foreground">
+          Shown as the workspace icon in the sidebar.
+        </p>
       </div>
 
       <div className="space-y-2">
