@@ -21,7 +21,41 @@ const PERMISSIONS = {
 
 export type Permission = keyof typeof PERMISSIONS;
 
-export function hasPermission(role: MemberRole, permission: Permission): boolean {
+export const ROLE_SHORT_DESCRIPTION: Record<MemberRole, string> = {
+  owner:
+    "Full control — workspace settings, members, labels, projects, and all tasks",
+  admin: "Manages members, labels, projects, and all tasks",
+  member: "Creates tasks, comments, and edits their own work",
+};
+
+export const ROLE_PERMISSION_SUMMARY: Record<MemberRole, string[]> = {
+  owner: [
+    "Delete the workspace and change member roles",
+    "Invite and remove members",
+    "Manage labels",
+    "Create, edit, archive, and delete projects",
+    "Create, edit, assign, and delete any task",
+    "Comment on tasks",
+  ],
+  admin: [
+    "Invite and remove members",
+    "Manage labels",
+    "Create, edit, archive, and delete projects",
+    "Create, edit, assign, and delete any task",
+    "Comment on tasks",
+  ],
+  member: [
+    "View all projects and tasks",
+    "Create tasks",
+    "Edit tasks they created or are assigned to",
+    "Comment on tasks",
+  ],
+};
+
+export function hasPermission(
+  role: MemberRole,
+  permission: Permission,
+): boolean {
   return (PERMISSIONS[permission] as readonly string[]).includes(role);
 }
 

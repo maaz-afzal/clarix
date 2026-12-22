@@ -9,6 +9,10 @@ import {
   type InviteMemberInput,
 } from "@/lib/validations/members";
 import { inviteMember } from "@/actions/members";
+import {
+  ROLE_SHORT_DESCRIPTION,
+  type MemberRole,
+} from "@/lib/permissions";
 
 interface InviteMemberFormProps {
   workspaceSlug: string;
@@ -22,12 +26,15 @@ export default function InviteMemberForm({
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors },
     reset,
   } = useForm<InviteMemberInput>({
     resolver: zodResolver(inviteMemberSchema),
     defaultValues: { role: "member" },
   });
+
+  const selectedRole = watch("role") as MemberRole;
 
   function onSubmit(data: InviteMemberInput) {
     startTransition(async () => {
@@ -78,6 +85,12 @@ export default function InviteMemberForm({
           {isPending ? "Sending invitation..." : "Invite"}
         </button>
       </div>
+
+      {/* Selected role ka quick summary */}
+      <p className="text-xs text-muted-foreground">
+        <span className="font-medium capitalize">{selectedRole}</span>:{" "}
+        {ROLE_SHORT_DESCRIPTION[selectedRole]}
+      </p>
     </form>
   );
 }
