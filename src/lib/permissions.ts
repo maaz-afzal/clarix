@@ -6,6 +6,7 @@ const PERMISSIONS = {
   member_invite: ["owner", "admin"],
   member_remove: ["owner", "admin"],
   member_role_change: ["owner"],
+  label_manage: ["owner", "admin"],
   project_create: ["owner", "admin"],
   project_update: ["owner", "admin"],
   project_delete: ["owner", "admin"],

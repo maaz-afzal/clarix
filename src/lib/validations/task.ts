@@ -38,6 +38,10 @@ export const updateTaskSchema = z.object({
   assigneeId: objectIdString.or(z.literal("")).optional(),
   dueDate: z.string().optional(),
   recurrence: z.enum(["daily", "weekly", "monthly"]).nullable().optional(),
+  labelIds: z
+    .array(objectIdString)
+    .max(10, "A task can have at most 10 labels")
+    .optional(),
 });
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
 
