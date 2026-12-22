@@ -7,13 +7,16 @@ import bcrypt from "bcryptjs";
 import connectDB from "@/lib/db";
 import User from "@/models/User";
 import PasswordResetToken from "@/models/PasswordResetToken";
+import { auth } from "@/lib/auth";
 import {
   registerSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
+  changePasswordSchema,
   type RegisterInput,
   type ForgotPasswordInput,
   type ResetPasswordInput,
+  type ChangePasswordInput,
 } from "@/lib/validations/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { ERROR_MESSAGES } from "@/lib/errors";
@@ -202,6 +205,66 @@ export async function resetPassword(
     return {
       success: false,
       error: "Could not reset your password. Please try again.",
+    };
+  }
+}
+
+interface ChangePasswordResult {
+  success: boolean;
+  error?: string;
+}
+
+export async function changePassword(
+  input: ChangePasswordInput,
+): Promise<ChangePasswordResult> {
+  const result = changePasswordSchema.safeParse(input);
+
+  if (!result.success) {
+    return { success: false, error: result.error.issues[0].message };
+  }
+
+  const { currentPassword, newPassword } = result.data;
+
+  try {
+    const session = await auth();
+
+    if (!session?.user?.id) {
+      return { success: false, error: "Please log in to continue" };
+    }
+
+    await connectDB();
+
+    const user = await User.findById(session.user.id).select("+password");
+
+    if (!user || !user.password) {
+      return {
+        success: false,
+        error: "Password sign-in is not set up for this account",
+      };
+    }
+
+    const currentIsValid = await bcrypt.compare(currentPassword, user.password);
+
+    if (!currentIsValid) {
+      return { success: false, error: "Current password is incorrect" };
+    }
+
+    if (currentPassword === newPassword) {
+      return {
+        success: false,
+        error: "New password must be different from the current password",
+      };
+    }
+
+    user.password = await bcrypt.hash(newPassword, 12);
+    await user.save();
+
+    return { success: true };
+  } catch (error) {
+    console.error("Password change error:", error);
+    return {
+      success: false,
+      error: "Could not change password. Please try again.",
     };
   }
 }
