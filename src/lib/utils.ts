@@ -47,6 +47,22 @@ export function formatDate(date: string | Date): string {
   });
 }
 
+// Future date ke liye relative time (formatRelativeTime past ke liye hai).
+// Expiry countdowns jahan use hota hai. Floor use hota hai taake countdown
+// honest rahe ("in 2 days" jab 2 din 20 baje baaq hon).
+export function formatTimeUntil(date: string | Date): string {
+  const ms = new Date(date).getTime() - Date.now();
+
+  if (ms <= 0) return "expired";
+
+  const hours = Math.floor(ms / (1000 * 60 * 60));
+  if (hours < 1) return "in less than an hour";
+  if (hours < 24) return `in ${hours} hour${hours === 1 ? "" : "s"}`;
+
+  const days = Math.floor(hours / 24);
+  return `in ${days} day${days === 1 ? "" : "s"}`;
+}
+
 export function formatRelativeTime(date: string | Date): string {
   const now = new Date();
   const then = new Date(date);
