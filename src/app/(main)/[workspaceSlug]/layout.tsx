@@ -3,6 +3,8 @@ import { getWorkspacesByUser } from "@/lib/dal/workspace";
 import WorkspaceShell from "@/components/layout/workspaceShell";
 import { getProjectsForNav } from "@/lib/dal/project";
 import { getUnreadCount } from "@/lib/dal/notifications";
+import connectDB from "@/lib/db";
+import User from "@/models/User";
 
 type Props = {
   children: React.ReactNode;
@@ -24,10 +26,13 @@ export default async function WorkspaceLayout({ children, params }: Props) {
     getUnreadCount(user.id, membership.workspaceId),
   ]);
 
+  await connectDB();
+  const dbUser = await User.findById(user.id).select("image").lean();
+
   const userData = {
     name: user.name ?? "User",
     email: user.email ?? "",
-    image: user.image ?? undefined,
+    image: dbUser?.image ?? undefined,
   };
 
   return (

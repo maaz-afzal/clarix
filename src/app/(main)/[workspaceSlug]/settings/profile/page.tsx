@@ -25,7 +25,7 @@ export default async function ProfilePage({ params }: Props) {
 
   await connectDB();
   const dbUser = await User.findById(session.user.id)
-    .select("emailNotifications password")
+    .select("emailNotifications password image")
     .lean();
 
   const hasPassword = Boolean(dbUser?.password);
@@ -33,7 +33,7 @@ export default async function ProfilePage({ params }: Props) {
   const user = {
     name: session.user.name ?? "",
     email: session.user.email ?? "",
-    image: session.user.image ?? undefined,
+    image: dbUser?.image ?? undefined,
   };
 
   return (
