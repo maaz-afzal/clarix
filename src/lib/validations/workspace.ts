@@ -11,6 +11,21 @@ export const createWorkspaceSchema = z.object({
 
 export type CreateWorkspaceInput = z.infer<typeof createWorkspaceSchema>;
 
+export const WORKSPACE_COLORS = [
+  "#6366f1",
+  "#22c55e",
+  "#f59e0b",
+  "#ef4444",
+  "#3b82f6",
+  "#8b5cf6",
+  "#ec4899",
+  "#14b8a6",
+] as const;
+
+export const DEFAULT_WORKSPACE_COLOR = "#6366f1";
+
+export type WorkspaceColor = (typeof WORKSPACE_COLORS)[number];
+
 export const updateWorkspaceSchema = z.object({
   name: z
     .string()
@@ -24,6 +39,9 @@ export const updateWorkspaceSchema = z.object({
     .trim()
     .optional()
     .or(z.literal("")),
+  color: z
+    .enum(WORKSPACE_COLORS, { message: "Valid color is required" })
+    .optional(),
 });
 
 export type UpdateWorkspaceInput = z.infer<typeof updateWorkspaceSchema>;

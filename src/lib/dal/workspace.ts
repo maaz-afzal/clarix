@@ -2,6 +2,7 @@ import { cache } from "react";
 import connectDB from "@/lib/db";
 import Workspace from "@/models/Workspace";
 import WorkspaceMember from "@/models/WorkspaceMember";
+import { DEFAULT_WORKSPACE_COLOR } from "@/lib/validations/workspace";
 import mongoose from "mongoose";
 
 export const getWorkspaceBySlug = cache(async (slug: string) => {
@@ -15,6 +16,7 @@ export const getWorkspaceBySlug = cache(async (slug: string) => {
       name: workspace.name,
       slug: workspace.slug,
       description: workspace.description,
+      color: workspace.color ?? DEFAULT_WORKSPACE_COLOR,
       ownerId: workspace.ownerId.toString(),
     };
   } catch (error) {
@@ -62,6 +64,7 @@ export async function getWorkspacesByUser(userId: string) {
         _id: mongoose.Types.ObjectId;
         name: string;
         slug: string;
+        color?: string;
       };
     }>([
       {
@@ -85,6 +88,7 @@ export async function getWorkspacesByUser(userId: string) {
           "workspace._id": 1,
           "workspace.name": 1,
           "workspace.slug": 1,
+          "workspace.color": 1,
         },
       },
     ]);
@@ -93,6 +97,7 @@ export async function getWorkspacesByUser(userId: string) {
       _id: r.workspace._id.toString(),
       name: r.workspace.name,
       slug: r.workspace.slug,
+      color: r.workspace.color ?? DEFAULT_WORKSPACE_COLOR,
       role: r.role ?? "member",
     }));
   } catch (error) {

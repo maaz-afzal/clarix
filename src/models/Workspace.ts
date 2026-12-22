@@ -5,6 +5,8 @@ export interface IWorkspace extends Document {
   name: string;
   slug: string;
   description?: string;
+  // Branding: sidebar switcher mein workspace ka accent color.
+  color: string;
   ownerId: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
@@ -32,6 +34,11 @@ const WorkspaceSchema = new Schema<IWorkspace>(
     description: {
       type: String,
       maxlength: [500, "Description cannot exceed 500 characters"],
+    },
+    color: {
+      type: String,
+      default: "#6366f1",
+      match: [/^#[0-9a-fA-F]{6}$/, "Valid hex color is required"],
     },
     ownerId: {
       type: Schema.Types.ObjectId,

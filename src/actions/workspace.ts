@@ -104,11 +104,12 @@ export async function updateWorkspace(
   return safeAction(async () => {
     await verifyPermission(workspaceSlug, "workspace_update");
 
-    const { name, description } = input;
+    const { name, description, color } = input;
 
     const result = updateWorkspaceSchema.safeParse({
       name: name !== null ? name : undefined,
       description: description !== null ? description : undefined,
+      color,
     });
 
     if (!result.success) {
@@ -121,12 +122,15 @@ export async function updateWorkspace(
     const updateData: {
       name?: string;
       description?: string;
+      color?: string;
     } = {};
 
     if (result.data.name !== undefined) updateData.name = result.data.name;
 
     if (result.data.description !== undefined)
       updateData.description = result.data.description;
+
+    if (result.data.color !== undefined) updateData.color = result.data.color;
 
     try {
       await connectDB();
