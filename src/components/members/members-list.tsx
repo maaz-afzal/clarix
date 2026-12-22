@@ -1,11 +1,12 @@
 "use client";
 
 import { useTransition } from "react";
-import { formatRelativeTime } from "@/lib/utils";
+import { formatRelativeTime, formatTimeUntil } from "@/lib/utils";
 import {
   removeMember,
   updateMemberRole,
   cancelInvitation,
+  resendInvitation,
 } from "@/actions/members";
 import type { MemberWithUser, PendingInvitation } from "@/lib/dal/members";
 import { notifyResult } from "@/lib/notify";
@@ -129,6 +130,13 @@ export default function MembersList({
     });
   }
 
+  function handleResendInvitation(invitationId: string) {
+    startTransition(async () => {
+      const result = await resendInvitation(workspaceSlug, invitationId);
+      notifyResult(result, "Invitation resent");
+    });
+  }
+
   return (
     <div className="space-y-6">
       {/* Active Members */}
@@ -166,13 +174,21 @@ export default function MembersList({
                   <p className="text-sm font-medium truncate">{inv.email}</p>
                   <p className="text-xs text-muted-foreground">
                     Invited by {inv.invitedBy} ·{" "}
-                    {formatRelativeTime(inv.createdAt)}
+                    {formatRelativeTime(inv.createdAt)} · Expires{" "}
+                    {formatTimeUntil(inv.expiresAt)}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-xs px-2 py-1 bg-yellow-500/10 text-yellow-600 rounded capitalize">
                     {inv.role} · Pending
                   </span>
+                  <button
+                    onClick={() => handleResendInvitation(inv._id)}
+                    disabled={isPending}
+                    className="text-xs text-primary hover:underline disabled:opacity-50"
+                  >
+                    Resend
+                  </button>
                   <button
                     onClick={() => handleCancelInvitation(inv._id)}
                     disabled={isPending}

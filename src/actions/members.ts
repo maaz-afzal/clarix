@@ -37,8 +37,6 @@ export async function inviteMember(
       "member_invite",
     );
 
-    // Invitations asli emails bhejte hain (Resend quota) — per-user hourly
-    // limit. 20/hr ek chhoti team ke onboarding ke liye kaafi hain.
     const rateLimit = checkRateLimit(`invite:${userId}`, 20, 60 * 60 * 1000);
     if (!rateLimit.allowed) {
       return { success: false, error: ERROR_MESSAGES.RATE_LIMITED };
@@ -294,6 +292,89 @@ export async function cancelInvitation(
     } catch (error) {
       console.error("Cancel invitation error:", error);
       return { success: false, error: "Could not cancel invitation" };
+    }
+  });
+}
+
+export async function resendInvitation(
+  workspaceSlug: string,
+  invitationId: string,
+): Promise<ActionResult> {
+  return safeAction(async () => {
+    const { userId, membership } = await verifyPermission(
+      workspaceSlug,
+      "member_invite",
+    );
+
+    const rateLimit = checkRateLimit(`invite:${userId}`, 20, 60 * 60 * 1000);
+    if (!rateLimit.allowed) {
+      return { success: false, error: ERROR_MESSAGES.RATE_LIMITED };
+    }
+
+    if (!mongoose.isValidObjectId(invitationId)) {
+      return { success: false, error: "Invitation not found" };
+    }
+
+    try {
+      await connectDB();
+
+      const invitation = await Invitation.findOne({
+        _id: new mongoose.Types.ObjectId(invitationId),
+        workspaceId: new mongoose.Types.ObjectId(membership.workspaceId),
+        status: "pending",
+        expiresAt: { $gt: new Date() },
+      });
+
+      if (!invitation) {
+        return { success: false, error: "Invitation not found" };
+      }
+
+      const token = crypto.randomBytes(32).toString("hex");
+      const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
+      await Invitation.findByIdAndUpdate(invitation._id, {
+        token,
+        expiresAt,
+      });
+
+      const inviteUrl = `${siteConfig.url}/invite/${token}`;
+      const inviter = await User.findById(userId).select("name").lean();
+      const inviterName = inviter?.name ?? "Someone";
+
+      const existingUser = await User.findOne({ email: invitation.email });
+
+      if (existingUser) {
+        await createNotification({
+          userId: existingUser._id.toString(),
+          workspaceId: membership.workspaceId,
+          type: "invitation",
+          message: `${inviterName} invited you to join ${membership.workspaceName}`,
+          link: `/invite/${token}`,
+        });
+      } else {
+        try {
+          after(() =>
+            sendNotificationEmail({
+              to: invitation.email,
+              heading: `You've been invited to join ${membership.workspaceName}`,
+              message: `${inviterName} invited you to join their workspace on Clarix. Create an account to get started.`,
+              link: inviteUrl,
+              ctaLabel: "Accept invite",
+            }),
+          );
+        } catch (error) {
+          console.error("Could not schedule invite email:", error);
+        }
+      }
+
+      scheduleWorkspaceBroadcast(membership.workspaceId);
+
+      revalidatePath(`/${workspaceSlug}/settings/members`);
+
+      return { success: true };
+    } catch (error) {
+      console.error("Resend invitation error:", error);
+      return { success: false, error: "Could not resend invitation" };
     }
   });
 }
