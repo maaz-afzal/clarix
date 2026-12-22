@@ -12,6 +12,7 @@ import ProjectProgressList from "@/components/dashboard/project-progress";
 import OverdueTasks from "@/components/dashboard/overdue-tasks";
 import ActivityFeed from "@/components/dashboard/activity-feed";
 import MyTasks from "@/components/dashboard/my-tasks";
+import ProductTour from "@/components/tour/product-tour";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Metadata } from "next";
 
@@ -86,10 +87,12 @@ function SectionSkeleton({ rows = 3 }: { rows?: number }) {
 
 type Props = {
   params: Promise<{ workspaceSlug: string }>;
+  searchParams: Promise<{ tour?: string }>;
 };
 
-export default async function DashboardPage({ params }: Props) {
+export default async function DashboardPage({ params, searchParams }: Props) {
   const { workspaceSlug } = await params;
+  const { tour } = await searchParams;
   const { user, membership } = await requireWorkspaceMember(workspaceSlug);
   const { workspaceId, workspaceName } = membership;
   const userId = user.id;
@@ -104,9 +107,11 @@ export default async function DashboardPage({ params }: Props) {
         </p>
       </div>
 
-      <Suspense fallback={<StatsSkeleton />}>
-        <DashboardStats workspaceId={workspaceId} />
-      </Suspense>
+      <div data-tour="stats">
+        <Suspense fallback={<StatsSkeleton />}>
+          <DashboardStats workspaceId={workspaceId} />
+        </Suspense>
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Project Progress */}
@@ -133,7 +138,7 @@ export default async function DashboardPage({ params }: Props) {
       </div>
 
       {/* My Tasks */}
-      <div className="border rounded-xl p-5 bg-card">
+      <div className="border rounded-xl p-5 bg-card" data-tour="my-tasks">
         <h2 className="text-sm font-semibold mb-4">My Tasks</h2>
         <Suspense fallback={<SectionSkeleton rows={3} />}>
           <DashboardMyTasks
@@ -145,12 +150,15 @@ export default async function DashboardPage({ params }: Props) {
       </div>
 
       {/* Activity Feed */}
-      <div className="border rounded-xl p-5 bg-card">
+      <div className="border rounded-xl p-5 bg-card" data-tour="activity">
         <h2 className="text-sm font-semibold mb-4">Recent Activity</h2>
         <Suspense fallback={<SectionSkeleton rows={5} />}>
           <DashboardActivity workspaceId={workspaceId} />
         </Suspense>
       </div>
+
+      {/* Product tour */}
+      <ProductTour forceStart={tour === "1"} />
     </div>
   );
 }

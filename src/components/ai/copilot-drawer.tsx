@@ -35,6 +35,7 @@ export default function CopilotDrawer({
         }}
         aria-label={open ? "Close AI copilot" : "Open AI copilot"}
         aria-expanded={open}
+        data-tour="copilot"
         className={cn(
           "fixed bottom-4 right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-all hover:bg-primary/90",
           open && "pointer-events-none opacity-0",

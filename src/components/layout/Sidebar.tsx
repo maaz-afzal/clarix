@@ -48,6 +48,7 @@ interface NavItem {
   label: string;
   href: string;
   icon: React.ElementType;
+  tourKey?: string;
 }
 
 export default function Sidebar({
@@ -84,6 +85,7 @@ export default function Sidebar({
       label: "Search",
       href: `/${workspaceSlug}/search`,
       icon: Search,
+      tourKey: "nav-search",
     },
     {
       label: "Notifications",
@@ -143,6 +145,7 @@ export default function Sidebar({
               onClick={onNavigate}
               title={isCollapsed ? item.label : undefined}
               aria-label={isCollapsed ? item.label : undefined}
+              data-tour={item.tourKey}
               className={cn(
                 "flex items-center rounded-md text-sm transition-colors",
                 isCollapsed ? "h-10 justify-center px-0" : "gap-3 px-3 py-2",
@@ -227,7 +230,12 @@ export default function Sidebar({
               isCollapsed ? "justify-center" : "gap-3",
             )}
           >
-            <UserAvatar name={user.name} image={user.image} size={36} decorative />
+            <UserAvatar
+              name={user.name}
+              image={user.image}
+              size={36}
+              decorative
+            />
 
             {!isCollapsed && (
               <div className="min-w-0 flex-1">

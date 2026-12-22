@@ -140,6 +140,7 @@ export default function WorkspaceShell({
         type="button"
         onClick={() => setPaletteOpen(true)}
         aria-label="Open search"
+        data-tour="mobile-search"
         className={cn(
           "fixed top-3 right-3 z-50 p-2 rounded-md bg-background border shadow-sm md:hidden",
         )}
