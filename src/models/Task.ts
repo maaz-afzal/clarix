@@ -18,6 +18,7 @@ export interface ITask extends Document {
   };
   recurrenceOf?: mongoose.Types.ObjectId;
   blockedBy: mongoose.Types.ObjectId[];
+  labels: mongoose.Types.ObjectId[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -88,6 +89,12 @@ const TaskSchema = new Schema<ITask>(
       {
         type: Schema.Types.ObjectId,
         ref: "Task",
+      },
+    ],
+    labels: [
+      {
+        type: Schema.Types.ObjectId,
+        ref: "Label",
       },
     ],
   },
