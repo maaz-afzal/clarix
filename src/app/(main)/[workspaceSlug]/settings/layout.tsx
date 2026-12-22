@@ -16,11 +16,18 @@ export default async function SettingsLayout({ children, params }: Props) {
     membership.role as MemberRole,
     "member_invite",
   );
+  const canManageLabels = hasPermission(
+    membership.role as MemberRole,
+    "label_manage",
+  );
 
   const settingsTabs = [
     { label: "General", href: `/${workspaceSlug}/settings` },
     ...(canManageMembers
       ? [{ label: "Members", href: `/${workspaceSlug}/settings/members` }]
+      : []),
+    ...(canManageLabels
+      ? [{ label: "Labels", href: `/${workspaceSlug}/settings/labels` }]
       : []),
     { label: "Profile", href: `/${workspaceSlug}/settings/profile` },
   ];
