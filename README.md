@@ -28,13 +28,15 @@ Clarix is a full-stack project management app — workspaces, projects, Kanban/l
 
 Enterprise tools (Jira, Asana) are powerful but heavy; simple tools (Trello) are light but lack intelligence. Clarix sits between the two: a clean, fast project management app with AI woven into the workflow — without enterprise complexity.
 
-Every workspace in Clarix is a fully isolated tenant — a user in Workspace A can never see, query, or modify data in Workspace B, enforced at the server-action layer, not just hidden in the UI. Within a workspace, teams organize work into projects, each viewable as a Kanban board, a filterable list, a calendar, or an analytics dashboard. AI assistance is available throughout the workflow: writing descriptions, breaking tasks down, suggesting priorities, summarizing projects — and a copilot chat that answers questions about the workspace's actual data.
+Every workspace in Clarix is a fully isolated tenant — a user in Workspace A can never see, query, or modify data in Workspace B, enforced at the server-action layer, not just hidden in the UI. Within a workspace, teams organize work into projects, each viewable as a Kanban board, a filterable list, a calendar, or an analytics dashboard. AI assistance is available throughout the workflow: writing descriptions, breaking tasks down, suggesting priorities, summarizing projects — and a copilot chat that answers questions about the workspace's actual data and proposes task changes for explicit confirmation.
 
 ## Features
 
 **Workspaces & Teams**
 - Multi-tenant workspaces with members and roles (owner / admin / member), enforced server-side
-- Email invitations (via Resend) with role-based acceptance flow and live member-page updates
+- Email invitations (via Resend) with role-based acceptance flow, resend, expiry display, and live member-page updates
+- Role permission summaries in the invite flow and members settings — everyone sees what each role can do
+- Workspace branding color, shown in the sidebar switcher
 - Workspace switcher for users who belong to more than one workspace
 - Optional sample-project seeding during onboarding, so new workspaces are never empty
 - Workspace-wide activity feed with day grouping and cursor-based pagination
@@ -44,7 +46,8 @@ Every workspace in Clarix is a fully isolated tenant — a user in Workspace A c
 - List view with status/priority/assignee filters, personal saved filter views, and bulk multi-select actions
 - Calendar view (react-big-calendar) with drag-to-reschedule
 - Per-project analytics: status/priority breakdowns, completion trends, assignee workload, date-range filtering, burndown chart
-- Tasks carry status, priority, assignee, due date, comments, attachments, dependencies, and a full activity log
+- Tasks carry status, priority, assignee, due date, comments, attachments, dependencies, labels, and a full activity log
+- Colored labels — managed in workspace settings, assigned from the task sidebar, shown as chips, and filterable in the list view
 - Task dependencies ("blocked by") with circular-dependency prevention
 - Recurring tasks (daily/weekly/monthly) that spawn their next instance on completion
 - Project archiving, restore, and reusable project templates
@@ -55,7 +58,8 @@ Every workspace in Clarix is a fully isolated tenant — a user in Workspace A c
 - AI task breakdown into suggested subtasks
 - Priority suggestions based on task content
 - AI-written project summaries on the analytics page
-- **AI copilot** — a chat assistant grounded in a bounded snapshot of the workspace (projects, recent tasks, members, aggregates). Read-only by design: it can answer, never act.
+- **AI copilot** — a chat assistant grounded in a bounded snapshot of the workspace (projects, recent tasks, members, aggregates)
+- **Copilot actions** — the copilot can propose task changes (set status, assign, create) as confirmation cards. Nothing happens without explicit approval, and confirmed actions run through the same permission-enforced server actions as the UI. Deletion is never available through the copilot.
 
 **Collaboration**
 - Comments with a Tiptap rich-text editor, markdown rendering, inline attachments, and @mentions
@@ -65,13 +69,16 @@ Every workspace in Clarix is a fully isolated tenant — a user in Workspace A c
 - Real-time updates (Pusher): Kanban changes, notification badge, member list, invitation events
 - Workspace-wide search plus a Cmd+K command palette
 
-**Auth**
+**Auth & Account**
 - Email/password (bcrypt-hashed) and Google OAuth, via Auth.js v5
 - Forgot/reset password flow: single-use hashed tokens with expiry, rate-limited and enumeration-safe
+- Change password from account settings (current password verified)
+- Profile avatars: upload/remove with server-side image validation
 
 **Quality**
 - Dark mode, fully responsive down to phone widths (375px), keyboard-navigable, screen-reader-tested
 - SEO-correct public pages (metadata, sitemap, robots.txt, structured data) alongside fully noindexed authenticated pages
+- Guided product tour — a zero-dependency spotlight walkthrough on the dashboard that auto-starts for new users and is restartable from profile settings
 - Error monitoring via Sentry, with source maps uploaded on build
 
 ## Tech Stack
@@ -105,8 +112,10 @@ Every workspace in Clarix is a fully isolated tenant — a user in Workspace A c
 - **Cascading deletes** (`src/lib/cascade.ts`) clean up tasks, comments, attachments (including the actual Cloudinary files), and dependency references when a task, project, or workspace is deleted.
 - **Real-time via Pusher** — tenant-scoped private channels (per project, per user, per workspace). Broadcasts are best-effort and never block the mutation that triggered them.
 - **Email via Resend** — best-effort, scheduled with Next.js `after()`, HTML-escaped templates. The app degrades gracefully when no API key is configured.
-- **AI grounding** — the copilot receives a bounded, workspace-scoped snapshot (project list, most-recently-updated tasks up to a cap, members, aggregates) inside its system prompt. It has no tools and takes no actions; every AI surface is membership-checked and rate-limited.
-- **Rate limiting** — an in-memory limiter guards AI, copilot, search, export, upload, activity, and password-reset endpoints (per-instance best-effort on serverless; see Future Improvements).
+- **AI grounding** — the copilot receives a bounded, workspace-scoped snapshot (project list, most-recently-updated tasks up to a cap, members, aggregates — all with their IDs) inside its system prompt. Every AI surface is membership-checked and rate-limited.
+- **Copilot actions are confirmation-gated.** The copilot's only tool (`proposeAction`) is schema-validated and deliberately has no server-side execute logic — proposals stream to the client over a small NDJSON protocol, render as confirmation cards with server-resolved display names (so cards never show hallucinated titles), and run only after the user confirms — through the exact same permission-enforced server actions the UI uses. Deletion is excluded at the schema level.
+- **Fixed-public-id Cloudinary assets** — avatar uploads overwrite a single per-user asset (`clarix/avatars/{userId}`), so replacement never orphans files and cleanup is a no-op for non-Cloudinary (e.g., Google) images.
+- **Rate limiting** — an in-memory limiter guards AI, copilot, search, export, upload, and activity endpoints, plus the cheap-to-abuse actions (invitations, registration, comments, password resets). Per-instance best-effort on serverless; see Future Improvements.
 
 ## Project Structure
 
@@ -189,18 +198,21 @@ The test suite runs against a real MongoDB instance (`mongodb-memory-server`), n
 - Permission checks for every role combination
 - Open-redirect safety on post-login callback URLs
 - Correct `resource_type` handling when deleting non-image Cloudinary attachments
-- Domain logic of the newer features: dependency cycle prevention, bulk-operation boundaries, password-reset token lifecycle (hashing, expiry, single use), cursor pagination, template creation, recurring-task spawning, and AI context isolation
+- Domain logic of the newer features: dependency cycle prevention, bulk-operation boundaries, password-reset token lifecycle (hashing, expiry, single use), password-change verification, avatar-upload validation, cursor pagination, template creation, recurring-task spawning, label assignment and cascade cleanup, invitation resend token refresh, workspace branding palette enforcement, and AI context isolation
+- Copilot proposal schemas — allowed action types, ID validation, and display-name resolution
 - Schema-behavior regressions — e.g., a guard against Zod `.partial()` defaults leaking into task updates
 
 ## Security
 
 - Passwords hashed with bcrypt; sessions via Auth.js v5 (JWT)
 - Password reset tokens stored hashed (SHA-256), single-use, expiring after one hour; the request flow is rate-limited and returns identical responses whether or not an account exists
+- Password changes verify the current password, and reject a new password identical to the old one
+- Avatar uploads are image-only (extension, MIME type, and magic-byte checks), size-capped, and rate-limited
 - Every server action re-verifies the caller's workspace membership and role — the client is never trusted
 - Input validated with Zod on every mutation, server-side, regardless of client-side validation
-- Rate limiting on AI, copilot, search, export, upload, activity, and password-reset endpoints
+- Rate limiting on AI, copilot, search, export, upload, and activity endpoints, plus the invitation, registration, comment, and password-reset actions
 - Private routes are excluded from both `robots.txt` and page-level `<meta name="robots">`
-- The AI copilot is read-only: it receives workspace data but has no tools and cannot mutate anything
+- The AI copilot cannot mutate anything directly: its only tool is schema-validated, carries no server-side execute logic, and every proposed change requires explicit user confirmation before running through the permission-enforced server actions. Deletion proposals are excluded at the schema level.
 
 ## Deployment
 
@@ -216,6 +228,7 @@ Deploys cleanly to [Vercel](https://vercel.com):
 - **Session invalidation on password change** — JWT sessions currently expire naturally (30 days); revoking them immediately would need a password-change timestamp check or token versioning
 - **Distributed rate limiting** — the in-memory limiter is per-instance; a store like Upstash Redis would make limits exact across serverless instances
 - **Copilot conversation persistence** — chat history is session-scoped today; persisted threads would let users revisit past answers
+- **Copilot action follow-up narration** — after a confirmed action the card carries the feedback, but the copilot doesn't yet narrate the outcome; a follow-up model call would close the loop
 
 ## License
 
