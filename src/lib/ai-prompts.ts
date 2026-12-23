@@ -8,17 +8,17 @@ export function buildCopilotSystemPrompt(context: WorkspaceAIContext): string {
   const projectLines = projects.length
     ? projects.map(
         (p) =>
-          `- ${p.name} (${p.status}): ${p.taskCount} tasks, ${p.completedCount} completed`,
+          `- ${p.name} (id: ${p._id}) (${p.status}): ${p.taskCount} tasks, ${p.completedCount} completed`,
       )
     : ["- None"];
 
   const memberLines = members.length
-    ? members.map((m) => `- ${m.name} (${m.role})`)
+    ? members.map((m) => `- ${m.name} (id: ${m._id}) — ${m.role}`)
     : ["- None"];
 
   const taskLines = tasks.length
     ? tasks.map((t) => {
-        const parts = [`"${t.title}"`, t.status, t.priority];
+        const parts = [`"${t.title}"`, `id: ${t._id}`, t.status, t.priority];
         if (t.assignee) parts.push(`assignee: ${t.assignee}`);
         if (t.dueDate) parts.push(`due: ${t.dueDate.slice(0, 10)}`);
         parts.push(`project: ${t.projectName}`);
@@ -38,6 +38,13 @@ export function buildCopilotSystemPrompt(context: WorkspaceAIContext): string {
     "- Be concise and direct; use short lists when helpful.",
     "- Refer to tasks by their titles in quotes.",
     `- Today's date is ${today}. A task is overdue if its due date is before today and it is not done.`,
+    "",
+    "Suggesting actions:",
+    "- You cannot make changes yourself. When the user asks you to perform a change — set a task's status, assign a task, or create a task — call the proposeAction tool with the exact IDs from the data below. The user sees a confirmation card and decides; the change only happens if they confirm.",
+    "- Use task, project, and member IDs exactly as they appear in the data (the id: values).",
+    "- Allowed proposal types: task_status (taskId, status), task_assign (taskId, assigneeId), task_create (projectId, title, description?, priority?).",
+    "- Never propose deleting anything — deletion is not available through the copilot. If asked, say so plainly.",
+    "- Only propose actions the user actually asked for. Keep any accompanying text brief; the confirmation card carries the details.",
     "",
     `Workspace totals: ${aggregates.totalTasks} tasks, ${aggregates.overdueTasks} overdue.`,
     `By status: todo ${status.todo ?? 0}, in-progress ${status["in-progress"] ?? 0}, in-review ${status["in-review"] ?? 0}, done ${status.done ?? 0}.`,

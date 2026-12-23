@@ -8,12 +8,15 @@ const COPILOT_TASK_LIMIT = 150;
 
 export interface WorkspaceAIContext {
   projects: {
+    _id: string;
     name: string;
     status: string;
     taskCount: number;
     completedCount: number;
   }[];
   tasks: {
+    _id: string;
+    projectId: string;
     title: string;
     status: string;
     priority: string;
@@ -22,6 +25,7 @@ export interface WorkspaceAIContext {
     projectName: string;
   }[];
   members: {
+    _id: string;
     name: string;
     role: string;
   }[];
@@ -54,6 +58,8 @@ export async function getWorkspaceAIContext(
     .lean();
 
   const tasks = taskDocs.map((t) => ({
+    _id: t._id.toString(),
+    projectId: t.projectId.toString(),
     title: t.title,
     status: t.status,
     priority: t.priority,
@@ -78,13 +84,18 @@ export async function getWorkspaceAIContext(
 
   return {
     projects: projects.map((p) => ({
+      _id: p._id,
       name: p.name,
       status: p.status,
       taskCount: p.taskCount,
       completedCount: p.completedCount,
     })),
     tasks,
-    members: members.map((m) => ({ name: m.user.name, role: m.role })),
+    members: members.map((m) => ({
+      _id: m.userId,
+      name: m.user.name,
+      role: m.role,
+    })),
     aggregates: {
       totalTasks,
       overdueTasks,
