@@ -49,3 +49,27 @@ export const copilotChatRequestSchema = z.object({
 });
 
 export type CopilotChatRequest = z.infer<typeof copilotChatRequestSchema>;
+
+const copilotObjectId = z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid ID");
+
+export const proposeActionSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("task_status"),
+    taskId: copilotObjectId,
+    status: z.enum(["todo", "in-progress", "in-review", "done"]),
+  }),
+  z.object({
+    type: z.literal("task_assign"),
+    taskId: copilotObjectId,
+    assigneeId: copilotObjectId,
+  }),
+  z.object({
+    type: z.literal("task_create"),
+    projectId: copilotObjectId,
+    title: z.string().min(1, "Title is required").max(500, "Title is too long"),
+    description: z.string().max(5000).optional(),
+    priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
+  }),
+]);
+
+export type ProposeActionInput = z.infer<typeof proposeActionSchema>;
