@@ -3,12 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import { Send, Sparkles, Square } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useTextStream } from "@/hooks/use-text-stream";
+import {
+  useCopilotStream,
+  type CopilotStreamAction,
+} from "@/hooks/use-copilot-stream";
 import MarkdownContent from "@/components/shared/markdown";
+import CopilotActionCard from "./copilot-action-card";
 
 interface Message {
   role: "user" | "assistant";
   content: string;
+  proposals?: CopilotStreamAction[];
 }
 
 const SUGGESTIONS = [
@@ -28,7 +33,7 @@ export default function CopilotChat({
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const { start, stop, isStreaming } = useTextStream();
+  const { start, stop, isStreaming } = useCopilotStream();
   const bottomRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -43,11 +48,11 @@ export default function CopilotChat({
     textareaRef.current?.focus();
   }, []);
 
-  function setLastAssistantContent(content: string) {
+  function updateLastAssistant(update: (message: Message) => Message) {
     setMessages((prev) => {
       if (prev.length === 0) return prev;
       const next = [...prev];
-      next[next.length - 1] = { role: "assistant", content };
+      next[next.length - 1] = update(next[next.length - 1]);
       return next;
     });
   }
@@ -70,22 +75,36 @@ export default function CopilotChat({
     const result = await start({
       url: "/api/ai/copilot",
       body: { workspaceSlug, messages: nextMessages },
-      onChunk: (fullText) => setLastAssistantContent(fullText),
+      onText: (fullText) =>
+        updateLastAssistant((m) => ({ ...m, content: fullText })),
+      onAction: (action) =>
+        updateLastAssistant((m) => ({
+          ...m,
+          proposals: [...(m.proposals ?? []), action],
+        })),
     });
 
     if (!result.ok) {
       if (result.aborted) {
-        setMessages((prev) => {
-          if (prev.length === 0) return prev;
-          const next = [...prev];
-          if (next[next.length - 1].content === "") {
-            next[next.length - 1] = { role: "assistant", content: "(stopped)" };
-          }
-          return next;
-        });
+        updateLastAssistant((m) =>
+          m.content === "" && (m.proposals?.length ?? 0) === 0
+            ? { ...m, content: "(stopped)" }
+            : m,
+        );
       } else {
         setError(result.error ?? "Something went wrong");
-        setMessages((prev) => prev.slice(0, -1));
+        setMessages((prev) => {
+          const last = prev[prev.length - 1];
+          if (
+            last &&
+            last.role === "assistant" &&
+            !last.content &&
+            (last.proposals?.length ?? 0) === 0
+          ) {
+            return prev.slice(0, -1);
+          }
+          return prev;
+        });
       }
     }
   }
@@ -115,7 +134,8 @@ export default function CopilotChat({
               <p className="text-sm font-medium">Ask about your workspace</p>
               <p className="mt-1 text-xs text-muted-foreground">
                 The copilot answers from your projects, tasks, and team — it
-                never invents data.
+                never invents data. It can also suggest task changes for you to
+                confirm.
               </p>
             </div>
             <div className="flex flex-wrap justify-center gap-2">
@@ -149,13 +169,23 @@ export default function CopilotChat({
                 )}
               >
                 {message.role === "assistant" ? (
-                  message.content ? (
-                    <MarkdownContent content={message.content} />
-                  ) : isStreaming ? (
-                    <span className="text-xs text-muted-foreground">
-                      Thinking...
-                    </span>
-                  ) : null
+                  <div className="space-y-2">
+                    {message.content ? (
+                      <MarkdownContent content={message.content} />
+                    ) : !message.proposals?.length && isStreaming ? (
+                      <span className="text-xs text-muted-foreground">
+                        Thinking...
+                      </span>
+                    ) : null}
+
+                    {message.proposals?.map((proposal) => (
+                      <CopilotActionCard
+                        key={proposal.id}
+                        workspaceSlug={workspaceSlug}
+                        proposal={proposal}
+                      />
+                    ))}
+                  </div>
                 ) : (
                   <p className="whitespace-pre-wrap">{message.content}</p>
                 )}
