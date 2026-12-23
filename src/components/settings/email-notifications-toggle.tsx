@@ -33,6 +33,11 @@ const LABELS: Record<
     title: "Workspace invites",
     description: "When you're invited to a workspace.",
   },
+  due_date: {
+    title: "Due date reminders",
+    description:
+      "When a task you're assigned to is due soon or becomes overdue.",
+  },
 };
 
 export default function EmailNotificationsToggle({

@@ -12,6 +12,7 @@ export interface IUser extends Document {
     comment?: boolean;
     mention?: boolean;
     invitation?: boolean;
+    due_date?: boolean;
   };
   createdAt: Date;
   updatedAt: Date;
@@ -47,6 +48,7 @@ const UserSchema = new Schema<IUser>(
       comment: { type: Boolean, default: true },
       mention: { type: Boolean, default: true },
       invitation: { type: Boolean, default: true },
+      due_date: { type: Boolean, default: true },
     },
   },
   {

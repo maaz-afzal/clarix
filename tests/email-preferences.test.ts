@@ -31,21 +31,23 @@ describe("isEmailNotificationEnabled", () => {
 });
 
 describe("normalizeEmailPreferences", () => {
-  it("returns all four types enabled when given undefined", () => {
+  it("returns all five types enabled when given undefined", () => {
     expect(normalizeEmailPreferences(undefined)).toEqual({
       assignment: true,
       comment: true,
       mention: true,
       invitation: true,
+      due_date: true,
     });
   });
 
-  it("returns all four types disabled for a legacy false", () => {
+  it("returns all five types disabled for a legacy false", () => {
     expect(normalizeEmailPreferences(false)).toEqual({
       assignment: false,
       comment: false,
       mention: false,
       invitation: false,
+      due_date: false,
     });
   });
 
@@ -55,6 +57,7 @@ describe("normalizeEmailPreferences", () => {
       comment: true,
       mention: false,
       invitation: true,
+      due_date: true,
     });
   });
 });

@@ -15,6 +15,7 @@ export const EMAIL_NOTIFICATION_TYPES = [
   "comment",
   "mention",
   "invitation",
+  "due_date",
 ] as const;
 
 export type EmailNotificationType = (typeof EMAIL_NOTIFICATION_TYPES)[number];
