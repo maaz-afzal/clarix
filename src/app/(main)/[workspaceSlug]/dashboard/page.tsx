@@ -13,6 +13,7 @@ import OverdueTasks from "@/components/dashboard/overdue-tasks";
 import ActivityFeed from "@/components/dashboard/activity-feed";
 import MyTasks from "@/components/dashboard/my-tasks";
 import ProductTour from "@/components/tour/product-tour";
+import { scheduleDueDateCheck } from "@/lib/reminders";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Metadata } from "next";
 
@@ -97,9 +98,10 @@ export default async function DashboardPage({ params, searchParams }: Props) {
   const { workspaceId, workspaceName } = membership;
   const userId = user.id;
 
+  scheduleDueDateCheck(workspaceId, workspaceSlug);
+
   return (
     <div className="p-6 space-y-6">
-
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
         <p className="text-muted-foreground text-sm mt-1">

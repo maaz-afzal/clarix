@@ -14,6 +14,7 @@ interface CreateNotificationInput {
   type: "assignment" | "comment" | "invitation" | "mention" | "due_date";
   message: string;
   link?: string;
+  reminderKey?: string;
 }
 
 const EMAIL_HEADINGS: Record<CreateNotificationInput["type"], string> = {
@@ -35,6 +36,7 @@ export async function createNotification(
       type: input.type,
       message: input.message,
       link: input.link,
+      reminderKey: input.reminderKey,
     });
   } catch (error) {
     console.error("Notification create error:", error);
