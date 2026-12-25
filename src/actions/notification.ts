@@ -21,18 +21,23 @@ export async function markNotificationRead(
     const session = await auth();
     if (!session?.user?.id) throw new Error("UNAUTHENTICATED");
 
-    await verifyWorkspaceMember(workspaceSlug);
+    const { membership } = await verifyWorkspaceMember(workspaceSlug);
 
     try {
       await connectDB();
 
-      await Notification.findOneAndUpdate(
+      const updated = await Notification.findOneAndUpdate(
         {
           _id: new mongoose.Types.ObjectId(notificationId),
           userId: new mongoose.Types.ObjectId(session.user.id),
+          workspaceId: new mongoose.Types.ObjectId(membership.workspaceId),
         },
         { isRead: true },
       );
+
+      if (!updated) {
+        return { success: false, error: "Notification not found" };
+      }
 
       revalidatePath(`/${workspaceSlug}/notifications`);
 
@@ -46,14 +51,13 @@ export async function markNotificationRead(
 
 export async function markAllRead(
   workspaceSlug: string,
-  workspaceId: string,
   type?: INotification["type"],
 ): Promise<NotificationResult> {
   return safeAction(async () => {
     const session = await auth();
     if (!session?.user?.id) throw new Error("UNAUTHENTICATED");
 
-    await verifyWorkspaceMember(workspaceSlug);
+    const { membership } = await verifyWorkspaceMember(workspaceSlug);
 
     try {
       await connectDB();
@@ -61,7 +65,7 @@ export async function markAllRead(
       await Notification.updateMany(
         {
           userId: new mongoose.Types.ObjectId(session.user.id),
-          workspaceId: new mongoose.Types.ObjectId(workspaceId),
+          workspaceId: new mongoose.Types.ObjectId(membership.workspaceId),
           isRead: false,
           ...(type ? { type } : {}),
         },

@@ -18,7 +18,6 @@ const NOTIFICATION_ICONS: Record<string, string> = {
   due_date: "📅",
 };
 
-// Groups ka order fix hai (random Map iteration order pe depend nahi karta).
 const GROUP_ORDER = [
   "assignment",
   "mention",
@@ -38,13 +37,11 @@ const GROUP_LABELS: Record<string, string> = {
 interface NotificationListProps {
   notifications: NotificationItem[];
   workspaceSlug: string;
-  workspaceId: string;
 }
 
 export default function NotificationList({
   notifications,
   workspaceSlug,
-  workspaceId,
 }: NotificationListProps) {
   const [isPending, startTransition] = useTransition();
 
@@ -58,7 +55,7 @@ export default function NotificationList({
 
   function handleMarkAllRead(type?: INotification["type"]) {
     startTransition(async () => {
-      const result = await markAllRead(workspaceSlug, workspaceId, type);
+      const result = await markAllRead(workspaceSlug, type);
       if (!result.success) toast.error("Could not mark as read");
     });
   }
@@ -73,7 +70,6 @@ export default function NotificationList({
     );
   }
 
-  // Fixed order ke groups pehle, phir koi bhi anjaan type "Other" mein.
   const knownTypes = new Set<string>(GROUP_ORDER);
   const groupTypes: (INotification["type"] | "other")[] = [
     ...GROUP_ORDER.filter((type) =>

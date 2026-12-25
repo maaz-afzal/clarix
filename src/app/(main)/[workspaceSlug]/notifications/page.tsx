@@ -24,7 +24,6 @@ export default async function NotificationsPage({ params }: Props) {
       <NotificationList
         notifications={notifications}
         workspaceSlug={workspaceSlug}
-        workspaceId={membership.workspaceId}
       />
     </div>
   );
