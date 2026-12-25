@@ -20,6 +20,8 @@ interface SaveViewDialogProps {
     priority?: string;
     assigneeId?: string;
     labelId?: string;
+    sortBy?: string;
+    sortOrder?: string;
   };
   isOpen: boolean;
   onClose: () => void;
@@ -53,6 +55,12 @@ export default function SaveViewDialog({
       if (filters.labelId) {
         payload.labelId = filters.labelId;
       }
+      if (filters.sortBy) {
+        payload.sortBy = filters.sortBy as SaveTaskFilterInput["sortBy"];
+      }
+      if (filters.sortOrder === "desc") {
+        payload.sortOrder = "desc";
+      }
 
       const result = await saveTaskFilter(workspaceSlug, payload);
 
@@ -68,10 +76,10 @@ export default function SaveViewDialog({
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Save current filters</DialogTitle>
+          <DialogTitle>Save current view</DialogTitle>
           <DialogDescription>
-            Save the active filters as a named view. You can apply it anytime
-            from this project&apos;s task list.
+            Save the active filters and sorting preferences as a named view.
+            You can apply it anytime from this project&apos;s task list.
           </DialogDescription>
         </DialogHeader>
 

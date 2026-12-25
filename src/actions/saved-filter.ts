@@ -29,7 +29,15 @@ export async function saveTaskFilter(
       return { success: false, error: result.error.issues[0].message };
     }
 
-    const { name, status, priority, assigneeId, labelId } = result.data;
+    const {
+      name,
+      status,
+      priority,
+      assigneeId,
+      labelId,
+      sortBy,
+      sortOrder,
+    } = result.data;
 
     try {
       await connectDB();
@@ -91,6 +99,8 @@ export async function saveTaskFilter(
         labelId: labelId
           ? new mongoose.Types.ObjectId(labelId)
           : undefined,
+        sortBy,
+        sortOrder,
       });
 
       return { success: true };

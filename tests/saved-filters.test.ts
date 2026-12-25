@@ -160,6 +160,111 @@ describe("saveTaskFilter", () => {
     expect(badAssignee.success).toBe(false);
   });
 
+  it("saves a view with sorting preferences and returns them from the DAL", async () => {
+    const alice = await makeUser("Alice");
+    const workspace = await makeWorkspace("ws-a", alice);
+
+    actAs(alice);
+    const result = await saveTaskFilter("ws-a", {
+      name: "By priority",
+      status: "todo",
+      sortBy: "priority",
+      sortOrder: "desc",
+    });
+
+    expect(result.success).toBe(true);
+
+    const views = await getTaskFilters(
+      workspace._id.toString(),
+      alice._id.toString(),
+    );
+    expect(views).toHaveLength(1);
+    expect(views[0]).toMatchObject({
+      name: "By priority",
+      status: "todo",
+      sortBy: "priority",
+      sortOrder: "desc",
+    });
+  });
+
+  it("saves a sort-only view without any filters", async () => {
+    const alice = await makeUser("Alice");
+    const workspace = await makeWorkspace("ws-a", alice);
+
+    actAs(alice);
+    const result = await saveTaskFilter("ws-a", {
+      name: "By due date",
+      sortBy: "dueDate",
+      sortOrder: "desc",
+    });
+
+    expect(result.success).toBe(true);
+
+    const views = await getTaskFilters(
+      workspace._id.toString(),
+      alice._id.toString(),
+    );
+    expect(views).toHaveLength(1);
+    expect(views[0].name).toBe("By due date");
+    expect(views[0].sortBy).toBe("dueDate");
+    expect(views[0].sortOrder).toBe("desc");
+    expect(views[0].status).toBeUndefined();
+    expect(views[0].priority).toBeUndefined();
+    expect(views[0].assigneeId).toBeUndefined();
+    expect(views[0].labelId).toBeUndefined();
+  });
+
+  it("rejects an invalid sortBy value", async () => {
+    const alice = await makeUser("Alice");
+    await makeWorkspace("ws-a", alice);
+
+    actAs(alice);
+    const result = await saveTaskFilter("ws-a", {
+      name: "Bad sort",
+      sortBy: "bogus" as never,
+    });
+
+    expect(result.success).toBe(false);
+    expect(await SavedFilter.countDocuments()).toBe(0);
+  });
+
+  it("rejects an invalid sortOrder value", async () => {
+    const alice = await makeUser("Alice");
+    await makeWorkspace("ws-a", alice);
+
+    actAs(alice);
+    const result = await saveTaskFilter("ws-a", {
+      name: "Bad order",
+      sortBy: "priority",
+      sortOrder: "bogus" as never,
+    });
+
+    expect(result.success).toBe(false);
+    expect(await SavedFilter.countDocuments()).toBe(0);
+  });
+
+  it("keeps older views without sorting preferences readable", async () => {
+    const alice = await makeUser("Alice");
+    const workspace = await makeWorkspace("ws-a", alice);
+
+    await SavedFilter.create({
+      workspaceId: workspace._id,
+      userId: alice._id,
+      name: "Old view",
+      status: "todo",
+    });
+
+    const views = await getTaskFilters(
+      workspace._id.toString(),
+      alice._id.toString(),
+    );
+    expect(views).toHaveLength(1);
+    expect(views[0].name).toBe("Old view");
+    expect(views[0].status).toBe("todo");
+    expect(views[0].sortBy).toBeUndefined();
+    expect(views[0].sortOrder).toBeUndefined();
+  });
+
   it("rejects a non-member assignee but accepts a member", async () => {
     const alice = await makeUser("Alice");
     const workspace = await makeWorkspace("ws-a", alice);

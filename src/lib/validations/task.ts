@@ -102,6 +102,10 @@ export const saveTaskFilterSchema = z.object({
   priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
   assigneeId: objectIdString.optional(),
   labelId: objectIdString.optional(),
+  sortBy: z
+    .enum(["manual", "dueDate", "priority", "createdAt", "title"])
+    .optional(),
+  sortOrder: z.enum(["asc", "desc"]).optional(),
 });
 
 export type SaveTaskFilterInput = z.input<typeof saveTaskFilterSchema>;

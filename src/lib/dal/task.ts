@@ -310,6 +310,8 @@ export interface SavedFilterItem {
   priority?: "low" | "medium" | "high" | "urgent";
   assigneeId?: string;
   labelId?: string;
+  sortBy?: "manual" | "dueDate" | "priority" | "createdAt" | "title";
+  sortOrder?: "asc" | "desc";
 }
 
 export async function getTaskFilters(
@@ -333,6 +335,8 @@ export async function getTaskFilters(
       priority: f.priority,
       assigneeId: f.assigneeId?.toString(),
       labelId: f.labelId?.toString(),
+      sortBy: f.sortBy,
+      sortOrder: f.sortOrder,
     }));
   } catch (error) {
     console.error("Failed to fetch saved filters:", error);

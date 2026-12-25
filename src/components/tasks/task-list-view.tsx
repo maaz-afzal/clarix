@@ -181,6 +181,9 @@ export default function TaskListView({
     searchParams.has("assignee") ||
     searchParams.has("label");
 
+  const hasActiveSort = sortBy !== "manual";
+  const hasActiveViewState = hasFilters || hasActiveSort;
+
   function handleStatusChange(taskId: string, newStatus: string) {
     const status = newStatus as TaskItem["status"];
 
@@ -272,6 +275,14 @@ export default function TaskListView({
     if (view.labelId && labels.some((label) => label._id === view.labelId)) {
       params.set("label", view.labelId);
     }
+
+    if (view.sortBy && view.sortBy !== "manual") {
+      params.set("sort", view.sortBy);
+      if (view.sortOrder === "desc") {
+        params.set("order", "desc");
+      }
+    }
+
     const qs = params.toString();
     router.push(qs ? `${pathname}?${qs}` : pathname);
   }
@@ -477,7 +488,7 @@ export default function TaskListView({
             <option value="desc">Descending</option>
           </select>
 
-          {hasFilters && (
+          {hasActiveViewState && (
             <button
               onClick={clearFilters}
               className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
@@ -501,7 +512,7 @@ export default function TaskListView({
         </div>
       )}
 
-      {(savedFilters.length > 0 || hasFilters) && (
+      {(savedFilters.length > 0 || hasActiveViewState) && (
         <div className="border-b px-6 py-2 flex items-center gap-2 flex-wrap">
           {savedFilters.map((view) => (
             <span
@@ -527,14 +538,14 @@ export default function TaskListView({
             </span>
           ))}
 
-          {hasFilters && (
+          {hasActiveViewState && (
             <button
               type="button"
               onClick={() => setSaveDialogOpen(true)}
               className="inline-flex items-center gap-1 rounded-full border border-dashed px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-solid hover:text-foreground"
             >
               <Plus className="h-3 w-3" aria-hidden="true" />
-              Save current filters
+              Save current view
             </button>
           )}
         </div>
@@ -935,6 +946,8 @@ export default function TaskListView({
           priority: searchParams.get("priority") ?? undefined,
           assigneeId: searchParams.get("assignee") ?? undefined,
           labelId: searchParams.get("label") ?? undefined,
+          sortBy: sortBy === "manual" ? undefined : sortBy,
+          sortOrder: sortOrder,
         }}
         isOpen={saveDialogOpen}
         onClose={() => setSaveDialogOpen(false)}
