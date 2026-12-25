@@ -22,9 +22,21 @@ import SaveViewDialog from "./save-view-dialog";
 import Link from "next/link";
 import EmptyState from "@/components/shared/empty-state";
 import UserAvatar from "@/components/shared/user-avatar";
+import {
+  sortTasks,
+  type TaskSortField,
+  type TaskSortOrder,
+} from "@/lib/task-sorting";
 
 const STATUS_OPTIONS = ["todo", "in-progress", "in-review", "done"];
 const PRIORITY_OPTIONS = ["low", "medium", "high", "urgent"];
+const TASK_SORT_OPTIONS: { value: TaskSortField; label: string }[] = [
+  { value: "manual", label: "Manual order" },
+  { value: "dueDate", label: "Due date" },
+  { value: "priority", label: "Priority" },
+  { value: "createdAt", label: "Date created" },
+  { value: "title", label: "Title" },
+];
 
 const UNASSIGNED_VALUE = "__unassign";
 
@@ -98,6 +110,20 @@ export default function TaskListView({
       }
       return current;
     },
+  );
+
+  const requestedSort = searchParams.get("sort") as TaskSortField | null;
+  const sortBy: TaskSortField = TASK_SORT_OPTIONS.some(
+    (option) => option.value === requestedSort,
+  )
+    ? requestedSort!
+    : "manual";
+  const requestedOrder = searchParams.get("order");
+  const sortOrder: TaskSortOrder = requestedOrder === "desc" ? "desc" : "asc";
+
+  const sortedTasks = useMemo(
+    () => sortTasks(optimisticTasksWithDelete, sortBy, sortOrder),
+    [optimisticTasksWithDelete, sortBy, sortOrder],
   );
 
   const modifiableSet = useMemo(() => new Set(modifiableIds), [modifiableIds]);
@@ -423,6 +449,34 @@ export default function TaskListView({
             </select>
           )}
 
+          <select
+            value={sortBy}
+            onChange={(e) =>
+              updateFilter("sort", e.target.value === "manual" ? "" : e.target.value)
+            }
+            aria-label="Sort tasks by"
+            className="text-sm border rounded-md px-2 py-1 bg-background"
+          >
+            {TASK_SORT_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                Sort: {option.label}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={sortOrder}
+            onChange={(e) =>
+              updateFilter("order", e.target.value === "asc" ? "" : e.target.value)
+            }
+            aria-label="Sort direction"
+            disabled={sortBy === "manual"}
+            className="text-sm border rounded-md px-2 py-1 bg-background disabled:opacity-50"
+          >
+            <option value="asc">Ascending</option>
+            <option value="desc">Descending</option>
+          </select>
+
           {hasFilters && (
             <button
               onClick={clearFilters}
@@ -571,7 +625,7 @@ export default function TaskListView({
                 </tr>
               </thead>
               <tbody className="divide-y">
-                {optimisticTasksWithDelete.map((task) => {
+                {sortedTasks.map((task) => {
                   const isOverdue =
                     task.dueDate &&
                     new Date(task.dueDate) < new Date() &&
@@ -733,7 +787,7 @@ export default function TaskListView({
             </table>
 
             <div className="divide-y lg:hidden">
-              {optimisticTasksWithDelete.map((task) => {
+              {sortedTasks.map((task) => {
                 const isOverdue =
                   task.dueDate &&
                   new Date(task.dueDate) < new Date() &&
