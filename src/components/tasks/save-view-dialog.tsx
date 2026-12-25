@@ -20,6 +20,7 @@ interface SaveViewDialogProps {
     priority?: string;
     assigneeId?: string;
     labelId?: string;
+    dueDate?: string;
     sortBy?: string;
     sortOrder?: string;
   };
@@ -54,6 +55,9 @@ export default function SaveViewDialog({
       }
       if (filters.labelId) {
         payload.labelId = filters.labelId;
+      }
+      if (filters.dueDate) {
+        payload.dueDate = filters.dueDate as SaveTaskFilterInput["dueDate"];
       }
       if (filters.sortBy) {
         payload.sortBy = filters.sortBy as SaveTaskFilterInput["sortBy"];

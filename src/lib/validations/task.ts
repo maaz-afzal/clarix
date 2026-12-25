@@ -102,6 +102,7 @@ export const saveTaskFilterSchema = z.object({
   priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
   assigneeId: objectIdString.optional(),
   labelId: objectIdString.optional(),
+  dueDate: z.enum(["overdue", "today", "next7", "none"]).optional(),
   sortBy: z
     .enum(["manual", "dueDate", "priority", "createdAt", "title"])
     .optional(),

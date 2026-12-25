@@ -9,6 +9,7 @@ export interface ISavedFilter extends Document {
   priority?: "low" | "medium" | "high" | "urgent";
   assigneeId?: mongoose.Types.ObjectId;
   labelId?: mongoose.Types.ObjectId;
+  dueDate?: "overdue" | "today" | "next7" | "none";
   sortBy?: "manual" | "dueDate" | "priority" | "createdAt" | "title";
   sortOrder?: "asc" | "desc";
   createdAt: Date;
@@ -48,6 +49,10 @@ const SavedFilterSchema = new Schema<ISavedFilter>(
     labelId: {
       type: Schema.Types.ObjectId,
       ref: "Label",
+    },
+    dueDate: {
+      type: String,
+      enum: ["overdue", "today", "next7", "none"],
     },
     sortBy: {
       type: String,

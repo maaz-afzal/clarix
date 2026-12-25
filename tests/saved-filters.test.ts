@@ -243,6 +243,64 @@ describe("saveTaskFilter", () => {
     expect(await SavedFilter.countDocuments()).toBe(0);
   });
 
+  it("saves a view with a due-date filter and returns it from the DAL", async () => {
+    const alice = await makeUser("Alice");
+    const workspace = await makeWorkspace("ws-a", alice);
+
+    actAs(alice);
+    const result = await saveTaskFilter("ws-a", {
+      name: "Overdue tasks",
+      dueDate: "overdue",
+    });
+
+    expect(result.success).toBe(true);
+
+    const views = await getTaskFilters(
+      workspace._id.toString(),
+      alice._id.toString(),
+    );
+    expect(views).toHaveLength(1);
+    expect(views[0]).toMatchObject({
+      name: "Overdue tasks",
+      dueDate: "overdue",
+    });
+  });
+
+  it("rejects an invalid due-date filter value", async () => {
+    const alice = await makeUser("Alice");
+    await makeWorkspace("ws-a", alice);
+
+    actAs(alice);
+    const result = await saveTaskFilter("ws-a", {
+      name: "Bad due date",
+      dueDate: "bogus" as never,
+    });
+
+    expect(result.success).toBe(false);
+    expect(await SavedFilter.countDocuments()).toBe(0);
+  });
+
+  it("keeps older views without a due-date filter readable", async () => {
+    const alice = await makeUser("Alice");
+    const workspace = await makeWorkspace("ws-a", alice);
+
+    await SavedFilter.create({
+      workspaceId: workspace._id,
+      userId: alice._id,
+      name: "Legacy view",
+      status: "todo",
+    });
+
+    const views = await getTaskFilters(
+      workspace._id.toString(),
+      alice._id.toString(),
+    );
+    expect(views).toHaveLength(1);
+    expect(views[0].name).toBe("Legacy view");
+    expect(views[0].status).toBe("todo");
+    expect(views[0].dueDate).toBeUndefined();
+  });
+
   it("keeps older views without sorting preferences readable", async () => {
     const alice = await makeUser("Alice");
     const workspace = await makeWorkspace("ws-a", alice);

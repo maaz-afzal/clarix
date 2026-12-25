@@ -35,6 +35,7 @@ export async function saveTaskFilter(
       priority,
       assigneeId,
       labelId,
+      dueDate,
       sortBy,
       sortOrder,
     } = result.data;
@@ -99,6 +100,7 @@ export async function saveTaskFilter(
         labelId: labelId
           ? new mongoose.Types.ObjectId(labelId)
           : undefined,
+        dueDate,
         sortBy,
         sortOrder,
       });

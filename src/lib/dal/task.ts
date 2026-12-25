@@ -310,6 +310,7 @@ export interface SavedFilterItem {
   priority?: "low" | "medium" | "high" | "urgent";
   assigneeId?: string;
   labelId?: string;
+  dueDate?: "overdue" | "today" | "next7" | "none";
   sortBy?: "manual" | "dueDate" | "priority" | "createdAt" | "title";
   sortOrder?: "asc" | "desc";
 }
@@ -335,6 +336,7 @@ export async function getTaskFilters(
       priority: f.priority,
       assigneeId: f.assigneeId?.toString(),
       labelId: f.labelId?.toString(),
+      dueDate: f.dueDate,
       sortBy: f.sortBy,
       sortOrder: f.sortOrder,
     }));

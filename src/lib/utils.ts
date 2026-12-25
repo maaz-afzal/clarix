@@ -78,3 +78,71 @@ export function formatRelativeTime(date: string | Date): string {
   if (days < 7) return `${days}d ago`;
   return formatDate(date);
 }
+
+export type DueDateFilter = "" | "overdue" | "today" | "next7" | "none";
+
+export function isDueDateFilterValue(
+  value: string | null,
+): value is DueDateFilter {
+  return (
+    value !== null &&
+    (value === "overdue" ||
+      value === "today" ||
+      value === "next7" ||
+      value === "none")
+  );
+}
+
+/**
+ * Normalize a date to the start of its local calendar day. All comparisons are
+ * then done in the user's browser-local timezone instead of UTC. The same
+ * instant can fall on different local calendar days in different timezones, so
+ * filtering is based on the viewer's local date, not the stored UTC instant.
+ */
+function startOfLocalDay(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+/**
+ * Filter tasks by their due date using the user's browser-local calendar day.
+ *
+ * Boundaries (all in local time):
+ * - "" / "all": every task (default)
+ * - "overdue": due date strictly before today, excluding tasks already done
+ * - "today": due date falls on the current calendar day
+ * - "next7": due date after today and on/before the 7th calendar day from today
+ * - "none": no due date set
+ */
+export function filterTasksByDueDate<T extends { dueDate?: string; status: string }>(
+  tasks: readonly T[],
+  filter: DueDateFilter,
+): T[] {
+  if (filter === "") {
+    return [...tasks];
+  }
+
+  const today = startOfLocalDay(new Date());
+  const nextSevenDays = new Date(today);
+  nextSevenDays.setDate(today.getDate() + 7);
+
+  return tasks.filter((task) => {
+    if (!task.dueDate) {
+      return filter === "none";
+    }
+
+    const dueLocal = startOfLocalDay(new Date(task.dueDate));
+
+    switch (filter) {
+      case "overdue":
+        return dueLocal < today && task.status !== "done";
+      case "today":
+        return dueLocal.getTime() === today.getTime();
+      case "next7":
+        return dueLocal > today && dueLocal <= nextSevenDays;
+      case "none":
+        return false;
+      default:
+        return true;
+    }
+  });
+}

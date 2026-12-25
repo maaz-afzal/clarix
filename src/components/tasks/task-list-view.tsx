@@ -4,7 +4,14 @@ import { useState, useMemo, useTransition, useOptimistic } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Plus, X, ClipboardList, Trash2, Lock, RefreshCw } from "lucide-react";
 import toast from "react-hot-toast";
-import { cn, formatDate, isTaskBlocked } from "@/lib/utils";
+import {
+  cn,
+  formatDate,
+  filterTasksByDueDate,
+  isTaskBlocked,
+  isDueDateFilterValue,
+  type DueDateFilter,
+} from "@/lib/utils";
 import {
   updateTask,
   deleteTask,
@@ -36,6 +43,14 @@ const TASK_SORT_OPTIONS: { value: TaskSortField; label: string }[] = [
   { value: "priority", label: "Priority" },
   { value: "createdAt", label: "Date created" },
   { value: "title", label: "Title" },
+];
+
+const DUE_DATE_OPTIONS: { value: DueDateFilter; label: string }[] = [
+  { value: "", label: "All Due Dates" },
+  { value: "overdue", label: "Overdue" },
+  { value: "today", label: "Due Today" },
+  { value: "next7", label: "Next 7 Days" },
+  { value: "none", label: "No Due Date" },
 ];
 
 const UNASSIGNED_VALUE = "__unassign";
@@ -121,24 +136,34 @@ export default function TaskListView({
   const requestedOrder = searchParams.get("order");
   const sortOrder: TaskSortOrder = requestedOrder === "desc" ? "desc" : "asc";
 
+  const requestedDue = searchParams.get("due");
+  const dueDateFilter: DueDateFilter = isDueDateFilterValue(requestedDue)
+    ? requestedDue
+    : "";
+
+  const dueFilteredTasks = useMemo(
+    () => filterTasksByDueDate(optimisticTasksWithDelete, dueDateFilter),
+    [optimisticTasksWithDelete, dueDateFilter],
+  );
+
   const sortedTasks = useMemo(
-    () => sortTasks(optimisticTasksWithDelete, sortBy, sortOrder),
-    [optimisticTasksWithDelete, sortBy, sortOrder],
+    () => sortTasks(dueFilteredTasks, sortBy, sortOrder),
+    [dueFilteredTasks, sortBy, sortOrder],
   );
 
   const modifiableSet = useMemo(() => new Set(modifiableIds), [modifiableIds]);
 
   const selectedVisible = useMemo(
     () =>
-      optimisticTasksWithDelete.filter(
+      dueFilteredTasks.filter(
         (t) => selectedIds.has(t._id) && modifiableSet.has(t._id),
       ),
-    [optimisticTasksWithDelete, selectedIds, modifiableSet],
+    [dueFilteredTasks, selectedIds, modifiableSet],
   );
 
   const selectableVisible = useMemo(
-    () => optimisticTasksWithDelete.filter((t) => modifiableSet.has(t._id)),
-    [optimisticTasksWithDelete, modifiableSet],
+    () => dueFilteredTasks.filter((t) => modifiableSet.has(t._id)),
+    [dueFilteredTasks, modifiableSet],
   );
 
   const allSelected =
@@ -179,7 +204,8 @@ export default function TaskListView({
     searchParams.has("status") ||
     searchParams.has("priority") ||
     searchParams.has("assignee") ||
-    searchParams.has("label");
+    searchParams.has("label") ||
+    searchParams.has("due");
 
   const hasActiveSort = sortBy !== "manual";
   const hasActiveViewState = hasFilters || hasActiveSort;
@@ -274,6 +300,9 @@ export default function TaskListView({
     }
     if (view.labelId && labels.some((label) => label._id === view.labelId)) {
       params.set("label", view.labelId);
+    }
+    if (view.dueDate) {
+      params.set("due", view.dueDate);
     }
 
     if (view.sortBy && view.sortBy !== "manual") {
@@ -459,6 +488,20 @@ export default function TaskListView({
               ))}
             </select>
           )}
+
+          {/* Due date filter */}
+          <select
+            value={dueDateFilter}
+            onChange={(e) => updateFilter("due", e.target.value)}
+            aria-label="Filter by due date"
+            className="text-sm border rounded-md px-2 py-1 bg-background"
+          >
+            {DUE_DATE_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
 
           <select
             value={sortBy}
@@ -946,6 +989,7 @@ export default function TaskListView({
           priority: searchParams.get("priority") ?? undefined,
           assigneeId: searchParams.get("assignee") ?? undefined,
           labelId: searchParams.get("label") ?? undefined,
+          dueDate: dueDateFilter || undefined,
           sortBy: sortBy === "manual" ? undefined : sortBy,
           sortOrder: sortOrder,
         }}

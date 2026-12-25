@@ -26,6 +26,7 @@ type Props = {
     priority?: string;
     assignee?: string;
     label?: string;
+    due?: string;
   }>;
 };
 
