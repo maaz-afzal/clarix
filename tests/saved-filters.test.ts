@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { saveTaskFilter, deleteTaskFilter } from "@/actions/saved-filter";
 import { getTaskFilters } from "@/lib/dal/task";
 import SavedFilter from "@/models/SavedFilter";
+import Label from "@/models/Label";
 import { actAs, addMember, makeUser, makeWorkspace, resetDb } from "./helpers";
 
 beforeEach(async () => {
@@ -36,6 +37,53 @@ describe("saveTaskFilter", () => {
       priority: "high",
       assigneeId: bob._id.toString(),
     });
+  });
+
+  it("saves a label filter and returns it from the DAL", async () => {
+    const alice = await makeUser("Alice");
+    const workspace = await makeWorkspace("ws-a", alice);
+    const label = await Label.create({
+      workspaceId: workspace._id,
+      name: "Bug",
+      color: "#ff0000",
+      createdBy: alice._id,
+    });
+
+    actAs(alice);
+    const result = await saveTaskFilter("ws-a", {
+      name: "Bug tasks",
+      labelId: label._id.toString(),
+    });
+
+    expect(result.success).toBe(true);
+
+    const views = await getTaskFilters(
+      workspace._id.toString(),
+      alice._id.toString(),
+    );
+    expect(views[0].labelId).toBe(label._id.toString());
+  });
+
+  it("rejects a label from another workspace", async () => {
+    const alice = await makeUser("Alice");
+    const workspaceA = await makeWorkspace("ws-a", alice);
+    const workspaceB = await makeWorkspace("ws-b", alice);
+    const foreignLabel = await Label.create({
+      workspaceId: workspaceB._id,
+      name: "Private",
+      color: "#00ff00",
+      createdBy: alice._id,
+    });
+
+    actAs(alice);
+    const result = await saveTaskFilter("ws-a", {
+      name: "Invalid label view",
+      labelId: foreignLabel._id.toString(),
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toMatch(/label must belong to this workspace/i);
+    expect(await SavedFilter.countDocuments({ workspaceId: workspaceA._id })).toBe(0);
   });
 
   it("saves a view without any filters", async () => {

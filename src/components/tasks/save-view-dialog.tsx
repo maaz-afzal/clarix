@@ -19,6 +19,7 @@ interface SaveViewDialogProps {
     status?: string;
     priority?: string;
     assigneeId?: string;
+    labelId?: string;
   };
   isOpen: boolean;
   onClose: () => void;
@@ -48,6 +49,9 @@ export default function SaveViewDialog({
       }
       if (filters.assigneeId) {
         payload.assigneeId = filters.assigneeId;
+      }
+      if (filters.labelId) {
+        payload.labelId = filters.labelId;
       }
 
       const result = await saveTaskFilter(workspaceSlug, payload);

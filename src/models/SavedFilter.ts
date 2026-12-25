@@ -8,6 +8,7 @@ export interface ISavedFilter extends Document {
   status?: "todo" | "in-progress" | "in-review" | "done";
   priority?: "low" | "medium" | "high" | "urgent";
   assigneeId?: mongoose.Types.ObjectId;
+  labelId?: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -41,6 +42,10 @@ const SavedFilterSchema = new Schema<ISavedFilter>(
     assigneeId: {
       type: Schema.Types.ObjectId,
       ref: "User",
+    },
+    labelId: {
+      type: Schema.Types.ObjectId,
+      ref: "Label",
     },
   },
   {

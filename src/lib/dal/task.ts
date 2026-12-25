@@ -309,6 +309,7 @@ export interface SavedFilterItem {
   status?: "todo" | "in-progress" | "in-review" | "done";
   priority?: "low" | "medium" | "high" | "urgent";
   assigneeId?: string;
+  labelId?: string;
 }
 
 export async function getTaskFilters(
@@ -331,6 +332,7 @@ export async function getTaskFilters(
       status: f.status,
       priority: f.priority,
       assigneeId: f.assigneeId?.toString(),
+      labelId: f.labelId?.toString(),
     }));
   } catch (error) {
     console.error("Failed to fetch saved filters:", error);

@@ -2,6 +2,7 @@
 
 import connectDB from "@/lib/db";
 import SavedFilter from "@/models/SavedFilter";
+import Label from "@/models/Label";
 import WorkspaceMember from "@/models/WorkspaceMember";
 import { verifyWorkspaceMember } from "@/lib/authorization";
 import {
@@ -28,7 +29,7 @@ export async function saveTaskFilter(
       return { success: false, error: result.error.issues[0].message };
     }
 
-    const { name, status, priority, assigneeId } = result.data;
+    const { name, status, priority, assigneeId, labelId } = result.data;
 
     try {
       await connectDB();
@@ -37,6 +38,20 @@ export async function saveTaskFilter(
         membership.workspaceId,
       );
       const userObjectId = new mongoose.Types.ObjectId(userId);
+
+      if (labelId) {
+        const labelExists = await Label.exists({
+          _id: new mongoose.Types.ObjectId(labelId),
+          workspaceId: workspaceObjectId,
+        });
+
+        if (!labelExists) {
+          return {
+            success: false,
+            error: "Label must belong to this workspace",
+          };
+        }
+      }
 
       if (assigneeId) {
         const member = await WorkspaceMember.exists({
@@ -72,6 +87,9 @@ export async function saveTaskFilter(
         priority,
         assigneeId: assigneeId
           ? new mongoose.Types.ObjectId(assigneeId)
+          : undefined,
+        labelId: labelId
+          ? new mongoose.Types.ObjectId(labelId)
           : undefined,
       });
 

@@ -243,6 +243,9 @@ export default function TaskListView({
     if (view.assigneeId && members.some((m) => m.userId === view.assigneeId)) {
       params.set("assignee", view.assigneeId);
     }
+    if (view.labelId && labels.some((label) => label._id === view.labelId)) {
+      params.set("label", view.labelId);
+    }
     const qs = params.toString();
     router.push(qs ? `${pathname}?${qs}` : pathname);
   }
@@ -877,6 +880,7 @@ export default function TaskListView({
           status: searchParams.get("status") ?? undefined,
           priority: searchParams.get("priority") ?? undefined,
           assigneeId: searchParams.get("assignee") ?? undefined,
+          labelId: searchParams.get("label") ?? undefined,
         }}
         isOpen={saveDialogOpen}
         onClose={() => setSaveDialogOpen(false)}
