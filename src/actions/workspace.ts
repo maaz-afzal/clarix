@@ -19,6 +19,9 @@ import Notification from "@/models/Notification";
 import Invitation from "@/models/Invitation";
 import Comment from "@/models/Comment";
 import Attachment from "@/models/Attachment";
+import Label from "@/models/Label";
+import SavedFilter from "@/models/SavedFilter";
+import ProjectTemplate from "@/models/ProjectTemplate";
 import { Types } from "mongoose";
 import { safeAction } from "@/lib/errors";
 import { seedSampleProject } from "@/lib/sample-project";
@@ -229,6 +232,9 @@ export async function deleteWorkspace(
         Notification.deleteMany({ workspaceId: workspaceObjectId }),
         Activity.deleteMany({ workspaceId: workspaceObjectId }),
         Invitation.deleteMany({ workspaceId: workspaceObjectId }),
+        Label.deleteMany({ workspaceId: workspaceObjectId }),
+        SavedFilter.deleteMany({ workspaceId: workspaceObjectId }),
+        ProjectTemplate.deleteMany({ workspaceId: workspaceObjectId }),
         Workspace.findOneAndDelete({ slug: workspaceSlug }),
       ]);
 
