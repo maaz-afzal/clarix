@@ -51,7 +51,6 @@ const WorkspaceSchema = new Schema<IWorkspace>(
   },
 );
 
-WorkspaceSchema.index({ slug: 1 });
 WorkspaceSchema.index({ ownerId: 1 });
 
 const Workspace: Model<IWorkspace> =

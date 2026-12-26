@@ -11,7 +11,8 @@ export function generateSlug(name: string): string {
     .trim()
     .replace(/[^a-z0-9\s-]/g, "")
     .replace(/\s+/g, "-")
-    .replace(/-+/g, "-");
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
 }
 
 export function getInitials(name: string): string {
@@ -27,8 +28,6 @@ export function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-// Task "blocked" tab mana jata hai jab wo khud done na ho aur uski koi bhi
-// dependency (blockedBy) done na ho.
 export function isTaskBlocked(task: {
   status: string;
   blockedBy?: { status: string }[];
@@ -47,9 +46,6 @@ export function formatDate(date: string | Date): string {
   });
 }
 
-// Future date ke liye relative time (formatRelativeTime past ke liye hai).
-// Expiry countdowns jahan use hota hai. Floor use hota hai taake countdown
-// honest rahe ("in 2 days" jab 2 din 20 baje baaq hon).
 export function formatTimeUntil(date: string | Date): string {
   const ms = new Date(date).getTime() - Date.now();
 
@@ -113,10 +109,9 @@ function startOfLocalDay(date: Date): Date {
  * - "next7": due date after today and on/before the 7th calendar day from today
  * - "none": no due date set
  */
-export function filterTasksByDueDate<T extends { dueDate?: string; status: string }>(
-  tasks: readonly T[],
-  filter: DueDateFilter,
-): T[] {
+export function filterTasksByDueDate<
+  T extends { dueDate?: string; status: string },
+>(tasks: readonly T[], filter: DueDateFilter): T[] {
   if (filter === "") {
     return [...tasks];
   }

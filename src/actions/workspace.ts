@@ -9,6 +9,8 @@ import { generateSlug } from "@/lib/utils";
 import {
   CreateWorkspaceInput,
   createWorkspaceSchema,
+  WORKSPACE_NAME_TAKEN,
+  workspaceNameSchema,
   UpdateWorkspaceInput,
   updateWorkspaceSchema,
 } from "@/lib/validations/workspace";
@@ -24,12 +26,76 @@ import SavedFilter from "@/models/SavedFilter";
 import ProjectTemplate from "@/models/ProjectTemplate";
 import { Types } from "mongoose";
 import { safeAction } from "@/lib/errors";
+import { checkRateLimit } from "@/lib/rate-limit";
+import {
+  isWorkspaceNameTaken,
+  suggestWorkspaceNames,
+} from "@/lib/dal/workspace-name";
 import { seedSampleProject } from "@/lib/sample-project";
 
 interface CreateWorkspaceResult {
   success: boolean;
   error?: string;
   slug?: string;
+  suggestions?: string[];
+}
+
+interface CheckNameResult {
+  success: boolean;
+  error?: string;
+  available?: boolean;
+  suggestions?: string[];
+}
+
+async function nameTakenResult(name: string): Promise<CreateWorkspaceResult> {
+  return {
+    success: false,
+    error: WORKSPACE_NAME_TAKEN,
+    suggestions: await suggestWorkspaceNames(name),
+  };
+}
+
+/** Live check while typing. createWorkspace checks again before saving. */
+export async function checkWorkspaceName(
+  name: string,
+): Promise<CheckNameResult> {
+  return safeAction(async (): Promise<CheckNameResult> => {
+    const user = await requireAuth();
+
+    const limit = checkRateLimit(`workspace-name:${user.id}`, 60, 60 * 1000);
+    if (!limit.allowed) {
+      return {
+        success: false,
+        error: "Too many checks. Please wait a moment.",
+      };
+    }
+
+    const result = workspaceNameSchema.safeParse(name);
+    if (!result.success) {
+      return { success: false, error: result.error.issues[0].message };
+    }
+
+    await connectDB();
+
+    if (await isWorkspaceNameTaken(result.data)) {
+      return {
+        success: true,
+        available: false,
+        suggestions: await suggestWorkspaceNames(result.data),
+      };
+    }
+
+    return { success: true, available: true };
+  });
+}
+
+function isDuplicateKeyError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === 11000
+  );
 }
 
 interface UpdateWorkspaceResult {
@@ -56,27 +122,26 @@ export async function createWorkspace(
     try {
       await connectDB();
 
-      let slug = generateSlug(name);
-      let slugExists = await Workspace.findOne({ slug });
-      let attempt = 0;
-
-      while (slugExists && attempt < 10) {
-        attempt++;
-        slug = `${generateSlug(name)}-${attempt}`;
-        slugExists = await Workspace.findOne({ slug });
+      if (await isWorkspaceNameTaken(name)) {
+        return nameTakenResult(name);
       }
 
       const workspace = await Workspace.create({
         name,
-        slug,
+        slug: generateSlug(name),
         ownerId: user.id,
       });
 
-      await WorkspaceMember.create({
-        workspaceId: workspace._id,
-        userId: user.id,
-        role: "owner",
-      });
+      try {
+        await WorkspaceMember.create({
+          workspaceId: workspace._id,
+          userId: user.id,
+          role: "owner",
+        });
+      } catch (error) {
+        await Workspace.deleteOne({ _id: workspace._id });
+        throw error;
+      }
 
       if (result.data.withSampleProject) {
         try {
@@ -91,6 +156,10 @@ export async function createWorkspace(
 
       return { success: true, slug: workspace.slug };
     } catch (error) {
+      if (isDuplicateKeyError(error)) {
+        return nameTakenResult(name);
+      }
+
       console.error("Workspace create error:", error);
       return {
         success: false,
@@ -137,6 +206,21 @@ export async function updateWorkspace(
 
     try {
       await connectDB();
+
+      if (updateData.name !== undefined) {
+        const current = await Workspace.findOne({ slug: workspaceSlug })
+          .select("name")
+          .lean();
+        const renamed =
+          current?.name.toLowerCase() !== updateData.name.toLowerCase();
+
+        if (
+          renamed &&
+          (await isWorkspaceNameTaken(updateData.name, workspaceSlug))
+        ) {
+          return { success: false, error: WORKSPACE_NAME_TAKEN };
+        }
+      }
 
       const workspace = await Workspace.findOneAndUpdate(
         { slug: workspaceSlug },

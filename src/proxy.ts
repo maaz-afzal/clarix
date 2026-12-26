@@ -6,16 +6,17 @@ export default auth((request) => {
   const pathname = nextUrl.pathname;
   const isLoggedIn = !!session?.user;
 
+  const matches = (route: string) =>
+    pathname === route || pathname.startsWith(`${route}/`);
+
+  const isAuthRoute = matches("/login") || matches("/register");
+
   const isPublicRoute =
     pathname === "/" ||
-    pathname.startsWith("/login") ||
-    pathname.startsWith("/register") ||
-    pathname.startsWith("/forgot-password") ||
-    pathname.startsWith("/reset-password") ||
-    pathname.startsWith("/invite");
-
-  const isAuthRoute =
-    pathname.startsWith("/login") || pathname.startsWith("/register");
+    isAuthRoute ||
+    matches("/forgot-password") ||
+    matches("/reset-password") ||
+    matches("/invite");
 
   const isApiAuthRoute = pathname.startsWith("/api/auth");
 

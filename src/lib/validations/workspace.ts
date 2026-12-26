@@ -1,11 +1,20 @@
 import { z } from "zod";
+import { hasUsableSlug } from "@/lib/workspace-slug";
+
+export const WORKSPACE_NAME_TAKEN = "This workspace name is already taken.";
+
+export const workspaceNameSchema = z
+  .string()
+  .trim()
+  .min(2, "Workspace name must be at least 2 characters")
+  .max(50, "Workspace name cannot exceed 50 characters")
+  .refine(
+    hasUsableSlug,
+    "Include at least 2 English letters or numbers, they are used in the URL",
+  );
 
 export const createWorkspaceSchema = z.object({
-  name: z
-    .string()
-    .min(2, "Workspace name must be at least 2 characters")
-    .max(50, "Workspace name cannot exceed 50 characters")
-    .trim(),
+  name: workspaceNameSchema,
   withSampleProject: z.boolean().optional(),
 });
 
@@ -29,9 +38,9 @@ export type WorkspaceColor = (typeof WORKSPACE_COLORS)[number];
 export const updateWorkspaceSchema = z.object({
   name: z
     .string()
+    .trim()
     .min(2, "Workspace name must be at least 2 characters")
     .max(50, "Workspace name cannot exceed 50 characters")
-    .trim()
     .optional(),
   description: z
     .string()

@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { generateSlug } from "@/lib/utils";
 import { createWorkspace } from "@/actions/workspace";
+import { NameStatus } from "./name-status";
+import { useWorkspaceName } from "./use-workspace-name";
 import { createWorkspaceSchema, type CreateWorkspaceInput } from "@/lib/validations/workspace";
 
 export default function WorkspaceForm() {
@@ -14,6 +16,7 @@ export default function WorkspaceForm() {
     register,
     handleSubmit,
     watch,
+    setValue,
     reset,
     formState: { errors },
   } = useForm<CreateWorkspaceInput>({
@@ -26,12 +29,17 @@ export default function WorkspaceForm() {
 
   const nameValue = watch("name") ?? "";
   const slug = generateSlug(nameValue);
+  const { isTaken, suggestions, markTaken } = useWorkspaceName(nameValue);
 
   async function onSubmit(data: CreateWorkspaceInput) {
     startTransition(async () => {
       const result = await createWorkspace(data);
 
       if (!result.success) {
+        if (result.suggestions) {
+          markTaken(data.name, result.suggestions);
+          return;
+        }
         toast.error(result.error || "Something went wrong!");
         return;
       }
@@ -55,6 +63,8 @@ export default function WorkspaceForm() {
           type="text"
           placeholder="My Company"
           disabled={isPending}
+          aria-invalid={!!errors.name || isTaken}
+          aria-describedby="name-status"
           {...register("name")}
           className="w-full px-3 py-2 border rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors disabled:opacity-50"
         />
@@ -63,7 +73,16 @@ export default function WorkspaceForm() {
           <p className="text-xs text-destructive">{errors.name.message}</p>
         )}
 
-        {slug && (
+        <NameStatus
+          isTaken={isTaken}
+          suggestions={suggestions}
+          disabled={isPending}
+          onSelect={(name) =>
+            setValue("name", name, { shouldValidate: true, shouldDirty: true })
+          }
+        />
+
+        {slug && !isTaken && (
           <p className="text-xs text-muted-foreground">
             URL:{" "}
             <span className="font-mono text-foreground">clarix.com/{slug}</span>
@@ -95,7 +114,7 @@ export default function WorkspaceForm() {
 
       <button
         type="submit"
-        disabled={isPending}
+        disabled={isPending || isTaken}
         className="w-full py-2.5 px-4 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
       >
         {isPending ? (
