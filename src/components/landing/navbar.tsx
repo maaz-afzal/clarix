@@ -15,7 +15,7 @@ export function Navbar() {
       }}
     >
       <div className="mx-auto max-w-5xl">
-        <div className="flex h-16 items-center justify-between rounded-full border border-border/70 bg-background/80 pr-3 pl-4 shadow-[0_12px_40px_-16px_rgb(49_46_129/0.35)] backdrop-blur-xl">
+        <div className="flex h-16 items-center justify-between rounded-full border border-border/70 bg-background/80 pr-3 pl-4 shadow-[0_12px_40px_-20px_rgb(35_26_49/0.3)] backdrop-blur-xl">
           <a href="#top" aria-label="Clarix, back to top">
             <Logo />
           </a>

@@ -26,8 +26,8 @@ const FOOTER_GROUPS = [
 export function Footer() {
   return (
     <footer className="px-3 pb-3 sm:px-6 sm:pb-6">
-      <div className="mx-auto max-w-6xl overflow-hidden rounded-[2.5rem] border bg-muted/50">
-        <div className="grid gap-10 p-8 sm:p-12 lg:grid-cols-[2fr_3fr]">
+      <div className="mx-auto max-w-6xl overflow-hidden rounded-[2.5rem] bg-oat">
+        <div className="grid gap-10 p-8 sm:p-14 lg:grid-cols-[2fr_3fr]">
           <div>
             <Logo />
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">
@@ -45,7 +45,7 @@ export function Footer() {
                     <li key={link.href}>
                       <Link
                         href={link.href}
-                        className="inline-block rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+                        className="inline-block rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-paper hover:text-foreground"
                       >
                         {link.label}
                       </Link>
@@ -57,16 +57,16 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="flex flex-col items-center justify-between gap-2 border-t px-8 py-5 text-xs text-muted-foreground sm:flex-row sm:px-12">
-          <p>Built with Next.js, MongoDB and Google Gemini.</p>
-          <a href="#top" className="rounded-full px-3 py-1.5 hover:bg-background">
+        <div className="flex flex-col items-center justify-between gap-2 border-t border-ink/10 px-8 py-6 text-xs text-muted-foreground sm:flex-row sm:px-12">
+          <p>© 2026 Clarix</p>
+          <a href="#top" className="rounded-full px-3 py-1.5 hover:bg-paper">
             Back to top
           </a>
         </div>
 
         <p
           aria-hidden
-          className="mb-[0.22em] bg-linear-to-b from-indigo-500/35 to-transparent bg-clip-text text-center font-(family-name:--font-display) text-[clamp(5rem,23vw,17rem)] leading-none font-bold tracking-tighter text-transparent select-none"
+          className="mb-[0.22em] text-center font-(family-name:--font-display) text-[clamp(5rem,23vw,17rem)] leading-none font-bold tracking-tighter text-ink/8 select-none"
         >
           Clarix
         </p>

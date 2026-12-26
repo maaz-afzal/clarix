@@ -29,10 +29,10 @@ const FAQS = [
 
 export function Faq() {
   return (
-    <section id="faq" className="scroll-mt-28 px-4 pb-24 sm:px-6">
-      <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[2fr_3fr] lg:gap-16">
+    <section id="faq" className="scroll-mt-28 px-4 pb-28 sm:px-6 sm:pb-40">
+      <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[2fr_3fr] lg:gap-24">
         <div className="lg:sticky lg:top-32 lg:self-start">
-          <h2 className="font-(family-name:--font-display) text-3xl font-bold tracking-tight text-balance sm:text-4xl md:text-5xl">
+          <h2 className="font-(family-name:--font-display) text-3xl font-semibold tracking-tight text-balance sm:text-4xl md:text-5xl">
             Questions, answered
           </h2>
           <p className="mt-4 max-w-sm text-muted-foreground">
@@ -48,16 +48,17 @@ export function Faq() {
           {FAQS.map((faq, index) => (
             <details
               key={faq.question}
+              name="faq"
               open={index === 0}
-              className="group rounded-[1.75rem] border bg-card transition-colors open:border-indigo-200 open:bg-indigo-50/60 dark:open:border-indigo-500/40 dark:open:bg-indigo-950/30"
+              className="faq-item group rounded-[1.75rem] border bg-card transition-colors open:border-lilac open:bg-mist"
             >
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-[1.75rem] py-4 pr-4 pl-6 font-semibold focus-visible:outline-2 focus-visible:outline-indigo-500 [&::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-[1.75rem] py-5 pr-5 pl-7 font-semibold focus-visible:outline-2 focus-visible:outline-plum [&::-webkit-details-marker]:hidden">
                 {faq.question}
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted transition group-open:rotate-45 group-open:bg-indigo-600 group-open:text-white">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted transition group-open:rotate-45 group-open:bg-ink group-open:text-white">
                   <Plus className="size-4" aria-hidden />
                 </span>
               </summary>
-              <p className="px-6 pb-6 text-sm leading-relaxed text-muted-foreground">
+              <p className="px-7 pb-6 text-sm leading-relaxed text-muted-foreground">
                 {faq.answer}
               </p>
             </details>

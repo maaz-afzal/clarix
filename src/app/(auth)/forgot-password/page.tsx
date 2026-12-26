@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AuthHeading } from "@/components/auth/auth-heading";
 import Link from "next/link";
 import ForgotPasswordForm from "@/components/auth/forgot-password-form";
 
@@ -9,26 +10,23 @@ export const metadata: Metadata = {
 
 export default function ForgotPasswordPage() {
   return (
-    <div className="w-full max-w-md space-y-6">
-      <div className="text-center space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight">Forgot password?</h1>
-        <p className="text-muted-foreground text-sm">
-          Enter your email and we&apos;ll send you a link to reset your password
-        </p>
-      </div>
+    <>
+      <AuthHeading
+        title="Forgot password?"
+        description="Enter your email and we will send you a link to reset it."
+      />
 
-      <div className="bg-card border rounded-xl p-6 shadow-sm">
-        <ForgotPasswordForm />
-      </div>
+      <ForgotPasswordForm />
 
-      <div className="text-center">
+      <p className="text-center text-sm text-muted-foreground">
+        Remembered it?{" "}
         <Link
           href="/login"
-          className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+          className="font-semibold text-plum underline-offset-4 hover:underline"
         >
           Back to login
         </Link>
-      </div>
-    </div>
+      </p>
+    </>
   );
 }

@@ -25,7 +25,7 @@ function Connector() {
       <svg
         viewBox="0 0 64 240"
         preserveAspectRatio="none"
-        className="absolute inset-x-0 top-10 h-[calc(100%-5rem)] w-full text-indigo-400"
+        className="absolute inset-x-0 top-10 h-[calc(100%-5rem)] w-full text-lilac"
       >
         <path
           d="M0 232 H24 Q32 232 32 224 V16 Q32 8 40 8 H62"
@@ -36,33 +36,36 @@ function Connector() {
           vectorEffect="non-scaling-stroke"
         />
       </svg>
-      <span className="absolute top-10 right-0 size-2 rotate-45 border-t-2 border-r-2 border-indigo-400" />
+      <span className="absolute top-10 right-0 size-2 rotate-45 border-t-2 border-r-2 border-lilac" />
     </li>
   );
 }
 
 export function HowItWorks() {
   return (
-    <section id="how-it-works" className="scroll-mt-28 px-4 py-24 sm:px-6">
+    <section
+      id="how-it-works"
+      className="scroll-mt-28 px-4 py-28 sm:px-6 sm:py-40"
+    >
       <SectionHeading
         title="Up and running in three steps"
         description="There is nothing to install. Everything happens in your browser."
       />
 
-      <ol className="mx-auto mt-14 grid max-w-6xl gap-6 lg:grid-cols-[1fr_4rem_1fr_4rem_1fr] lg:gap-0">
+      <ol className="mx-auto mt-14 grid max-w-6xl gap-6 sm:mt-20 lg:grid-cols-[1fr_4rem_1fr_4rem_1fr] lg:gap-0">
         {STEPS.map((step, index) => (
           <Fragment key={step.title}>
             {index > 0 && <Connector />}
-            <li className="group flex flex-col">
+            <li className="flex flex-col">
               <div className="flex">
                 <div className="flex w-24 shrink-0 items-start">
-                  <span className="flex size-20 items-center justify-center rounded-full bg-linear-to-br from-indigo-500 to-violet-600 font-(family-name:--font-display) text-xl font-bold text-white shadow-lg shadow-indigo-500/30 transition-transform motion-safe:group-hover:scale-105">
+                  <span className="flex size-20 items-center justify-center rounded-full bg-ink font-(family-name:--font-display) text-xl font-semibold text-lilac">
                     {index + 1}
                   </span>
                 </div>
-                <div className="h-24 flex-1 rounded-t-[2rem] bg-indigo-50 dark:bg-indigo-950/40" />
+                <div className="h-24 flex-1 rounded-t-[2rem] bg-oat" />
               </div>
-              <div className="flex-1 rounded-[2rem] rounded-tr-none bg-indigo-50 p-7 dark:bg-indigo-950/40">
+              <div className="flex-1 rounded-[2rem] rounded-tr-none bg-oat p-8">
                 <h3 className="font-(family-name:--font-display) text-xl font-semibold">
                   {step.title}
                 </h3>

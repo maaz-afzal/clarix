@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AuthHeading } from "@/components/auth/auth-heading";
 import { Suspense } from "react";
 import LoginForm from "@/components/auth/login-form";
 import Link from "next/link";
@@ -18,54 +19,34 @@ export default async function LoginPage({ searchParams }: Props) {
     ? `/register?callbackUrl=${encodeURIComponent(callbackUrl)}`
     : "/register";
   return (
-    <div className="w-full max-w-md space-y-6">
-      <div className="text-center space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight">Welcome back</h1>
-        <p className="text-muted-foreground text-sm">
-          Sign in to your account to continue
-        </p>
-      </div>
+    <>
+      <AuthHeading
+        title="Welcome back"
+        description="Sign in to pick up where you left off."
+      />
 
       {reset === "1" && (
         <div
-          className="rounded-lg bg-green-100 px-4 py-3 text-sm text-green-700"
+          className="rounded-full bg-emerald-50 px-5 py-3 text-center text-sm text-emerald-800"
           role="status"
         >
           Password updated. Please sign in with your new password.
         </div>
       )}
 
-      <div className="bg-card border rounded-xl p-6 shadow-sm">
-        <Suspense fallback={null}>
-          <LoginForm />
-        </Suspense>
-        <div className="mt-3 text-right">
-          <Link
-            href="/forgot-password"
-            className="text-xs text-muted-foreground hover:text-foreground hover:underline transition-colors"
-          >
-            Forgot password?
-          </Link>
-        </div>
-      </div>
+      <Suspense fallback={null}>
+        <LoginForm />
+      </Suspense>
 
-      <div className="text-center space-y-2">
-        <p className="text-sm text-muted-foreground">
-          Don&apos;t have an account?{" "}
-          <Link
-            href={registerHref}
-            className="text-primary font-medium hover:underline"
-          >
-            Sign up free
-          </Link>
-        </p>
+      <p className="text-center text-sm text-muted-foreground">
+        Don&apos;t have an account?{" "}
         <Link
-          href="/"
-          className="text-xs text-muted-foreground hover:text-foreground transition-colors block"
+          href={registerHref}
+          className="font-semibold text-plum underline-offset-4 hover:underline"
         >
-          Back to home
+          Sign up free
         </Link>
-      </div>
-    </div>
+      </p>
+    </>
   );
 }

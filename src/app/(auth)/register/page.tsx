@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AuthHeading } from "@/components/auth/auth-heading";
 import RegisterForm from "@/components/auth/register-form";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -10,37 +11,25 @@ export const metadata: Metadata = {
 
 export default function RegisterPage() {
   return (
-    <div className="w-full max-w-md space-y-6">
-      <div className="text-center space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight">Create an account</h1>
-        <p className="text-muted-foreground text-sm">
-          Start managing your projects with AI assistance
-        </p>
-      </div>
+    <>
+      <AuthHeading
+        title="Create your account"
+        description="Start managing your projects with AI assistance."
+      />
 
-      <div className="bg-card border rounded-xl p-6 shadow-sm">
-        <Suspense fallback={null}>
-          <RegisterForm />
-        </Suspense>
-      </div>
+      <Suspense fallback={null}>
+        <RegisterForm />
+      </Suspense>
 
-      <div className="text-center space-y-2">
-        <p className="text-sm text-muted-foreground">
-          Already have an account?{" "}
-          <Link
-            href="/login"
-            className="text-primary font-medium hover:underline"
-          >
-            Sign in
-          </Link>
-        </p>
+      <p className="text-center text-sm text-muted-foreground">
+        Already have an account?{" "}
         <Link
-          href="/"
-          className="text-xs text-muted-foreground hover:text-foreground transition-colors block"
+          href="/login"
+          className="font-semibold text-plum underline-offset-4 hover:underline"
         >
-          Back to home
+          Sign in
         </Link>
-      </div>
-    </div>
+      </p>
+    </>
   );
 }
