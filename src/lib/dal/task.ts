@@ -1,6 +1,7 @@
 import { cache } from "react";
 import connectDB from "@/lib/db";
 import Task, { type ITask } from "@/models/Task";
+import "@/models/Label";
 import SavedFilter from "@/models/SavedFilter";
 import mongoose from "mongoose";
 
