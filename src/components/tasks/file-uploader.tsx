@@ -35,8 +35,8 @@ export default function FileUploader({
   const inputRef = useRef<HTMLInputElement>(null);
 
   async function uploadFile(file: File) {
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("File is larger than 5MB");
+    if (file.size > 4 * 1024 * 1024) {
+      toast.error("File is larger than 4MB");
       return;
     }
 
@@ -129,7 +129,7 @@ export default function FileUploader({
             Click or drag to attach a file
           </p>
           <p className="text-xs text-muted-foreground/60">
-            Max 5MB - Images, PDF, TXT, DOC
+            Max 4MB - Images, PDF, TXT, DOC
           </p>
         </div>
       )}

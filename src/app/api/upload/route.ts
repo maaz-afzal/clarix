@@ -10,7 +10,7 @@ import WorkspaceMember from "@/models/WorkspaceMember";
 import Workspace from "@/models/Workspace";
 import mongoose from "mongoose";
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const MAX_FILE_SIZE = 4 * 1024 * 1024;
 
 const ALLOWED_TYPES = [
   "image/jpeg",
@@ -110,7 +110,7 @@ export async function POST(request: NextRequest) {
 
     if (file.size > MAX_FILE_SIZE) {
       return NextResponse.json(
-        { error: "File size cannot exceed 5MB" },
+        { error: "File size cannot exceed 4MB" },
         { status: 400 },
       );
     }

@@ -32,7 +32,7 @@ interface CommentSectionProps {
 }
 
 const MAX_STAGED_FILES = 5;
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const MAX_FILE_SIZE = 4 * 1024 * 1024;
 const ACCEPTED_FILE_TYPES = [
   "image/jpeg",
   "image/png",
@@ -129,7 +129,7 @@ export default function CommentSection({
         continue;
       }
       if (file.size > MAX_FILE_SIZE) {
-        rejected.push(`${file.name} (over 5MB)`);
+        rejected.push(`${file.name} (over 4MB)`);
         continue;
       }
       accepted.push(file);
@@ -336,7 +336,7 @@ export default function CommentSection({
               onClick={() => fileInputRef.current?.click()}
               disabled={isPending || stagedFiles.length >= MAX_STAGED_FILES}
               aria-label="Attach files"
-              title="Attach files (max 5MB each)"
+              title="Attach files (max 4MB each)"
               className="flex items-center justify-center rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Paperclip className="h-4 w-4" aria-hidden="true" />
