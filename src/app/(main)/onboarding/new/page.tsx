@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import WorkspaceForm from "@/components/onboarding/workspace-form";
+import { OnboardingWizard } from "@/components/onboarding/onboarding-wizard";
+import { getWorkspacesByUser } from "@/lib/dal/workspace";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -14,22 +15,16 @@ export default async function NewWorkspacePage() {
     redirect("/login");
   }
 
-  return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      <div className="w-full max-w-lg space-y-6">
-        <div className="text-center space-y-2">
-          <h1 className="text-2xl font-bold tracking-tight">
-            Create a new workspace
-          </h1>
-          <p className="text-muted-foreground text-sm">
-            Organize your projects in a separate workspace
-          </p>
-        </div>
+  const workspaces = await getWorkspacesByUser(session.user.id);
+  const backHref = workspaces[0]
+    ? `/${workspaces[0].slug}/dashboard`
+    : "/onboarding";
 
-        <div className="border rounded-xl p-6 bg-card shadow-sm">
-          <WorkspaceForm />
-        </div>
-      </div>
-    </div>
+  return (
+    <OnboardingWizard
+      userId={session.user.id}
+      title="Create a new workspace"
+      backHref={backHref}
+    />
   );
 }

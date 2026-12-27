@@ -1,5 +1,18 @@
 import { z } from "zod";
 import { hasUsableSlug } from "@/lib/workspace-slug";
+import { TEMPLATE_IDS } from "@/lib/starter-templates";
+
+export const WORKSPACE_COLORS = [
+  "#5e3f8f",
+  "#6366f1",
+  "#22c55e",
+  "#f59e0b",
+  "#ef4444",
+  "#3b82f6",
+  "#8b5cf6",
+  "#ec4899",
+  "#14b8a6",
+] as const;
 
 export const WORKSPACE_NAME_TAKEN = "This workspace name is already taken.";
 
@@ -15,21 +28,12 @@ export const workspaceNameSchema = z
 
 export const createWorkspaceSchema = z.object({
   name: workspaceNameSchema,
-  withSampleProject: z.boolean().optional(),
+  color: z.enum(WORKSPACE_COLORS).optional(),
+  template: z.enum(TEMPLATE_IDS).optional(),
 });
 
 export type CreateWorkspaceInput = z.infer<typeof createWorkspaceSchema>;
 
-export const WORKSPACE_COLORS = [
-  "#6366f1",
-  "#22c55e",
-  "#f59e0b",
-  "#ef4444",
-  "#3b82f6",
-  "#8b5cf6",
-  "#ec4899",
-  "#14b8a6",
-] as const;
 
 export const DEFAULT_WORKSPACE_COLOR = "#6366f1";
 

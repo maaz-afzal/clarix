@@ -117,7 +117,7 @@ export async function createWorkspace(
       };
     }
 
-    const { name } = result.data;
+    const { name, color, template } = result.data;
 
     try {
       await connectDB();
@@ -130,6 +130,7 @@ export async function createWorkspace(
         name,
         slug: generateSlug(name),
         ownerId: user.id,
+        ...(color && { color }),
       });
 
       try {
@@ -143,11 +144,13 @@ export async function createWorkspace(
         throw error;
       }
 
-      if (result.data.withSampleProject) {
+      if (template && template !== "blank") {
         try {
           await seedSampleProject({
             workspaceId: workspace._id.toString(),
             userId: user.id,
+            template,
+            color,
           });
         } catch (error) {
           console.error("Sample project seeding error:", error);

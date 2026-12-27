@@ -23,7 +23,7 @@ describe("createWorkspace with sample project", () => {
 
     const result = await createWorkspace({
       name: "Acme",
-      withSampleProject: true,
+      template: "sample",
     });
 
     expect(result.success).toBe(true);
@@ -71,13 +71,13 @@ describe("createWorkspace with sample project", () => {
     expect(comments).toHaveLength(1);
   });
 
-  it("creates no sample project when the flag is false or omitted", async () => {
+  it("creates no sample project for a blank or omitted template", async () => {
     const alice = await makeUser("Alice");
     actAs(alice);
 
     const withFalse = await createWorkspace({
       name: "Acme",
-      withSampleProject: false,
+      template: "blank",
     });
     const withoutFlag = await createWorkspace({ name: "Beta" });
 
@@ -96,7 +96,7 @@ describe("createWorkspace with sample project", () => {
     actAs(alice);
     const acme = await createWorkspace({
       name: "Acme",
-      withSampleProject: true,
+      template: "sample",
     });
     expect(acme.success).toBe(true);
 
@@ -136,11 +136,31 @@ describe("createWorkspace with sample project", () => {
 
     const result = await createWorkspace({
       name: "Acme",
-      withSampleProject: true,
+      template: "sample",
     });
 
     expect(result.success).toBe(true);
     expect(result.slug).toBe("acme");
     expect(await Project.countDocuments()).toBe(0);
+  });
+
+  it("builds the chosen starter in the chosen color", async () => {
+    const alice = await makeUser("Alice");
+    actAs(alice);
+
+    const result = await createWorkspace({
+      name: "Acme",
+      template: "software",
+      color: "#22c55e",
+    });
+    expect(result.success).toBe(true);
+
+    const workspace = await Workspace.findOne({ slug: result.slug }).lean();
+    const project = await Project.findOne({ createdBy: alice._id }).lean();
+    expect(workspace!.color).toBe("#22c55e");
+    expect(project!.name).toBe("Product Launch");
+    expect(project!.color).toBe("#22c55e");
+    expect(await Task.countDocuments({ projectId: project!._id })).toBe(5);
+    expect(await Comment.countDocuments()).toBe(0);
   });
 });
