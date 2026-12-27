@@ -74,7 +74,7 @@ export function WorkspaceStep({
 
       <fieldset>
         <legend className="pl-4 text-sm font-medium">Workspace color</legend>
-        <div className="mt-3 flex flex-wrap gap-3 pl-4">
+        <div className="mt-3 flex flex-wrap gap-2.5 pl-4">
           {WORKSPACE_COLORS.map((color) => (
             <label key={color} className="cursor-pointer">
               <input
@@ -87,7 +87,7 @@ export function WorkspaceStep({
               />
               <span
                 style={{ backgroundColor: color }}
-                className="flex size-9 items-center justify-center rounded-full ring-offset-2 ring-offset-background transition-transform peer-checked:ring-2 peer-checked:ring-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-plum hover:scale-110 peer-checked:[&>svg]:opacity-100"
+                className="flex size-8 items-center justify-center rounded-full ring-offset-2 ring-offset-background transition-transform peer-checked:ring-2 peer-checked:ring-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-plum hover:scale-110 peer-checked:[&>svg]:opacity-100"
               >
                 <Check className="size-4 text-white opacity-0" aria-hidden />
               </span>

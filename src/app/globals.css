@@ -380,3 +380,34 @@ body:has(.theme-public) {
     translate: 0 0;
   }
 }
+
+@keyframes beam-across {
+  from {
+    translate: -10rem 0;
+  }
+  to {
+    translate: 100vw 0;
+  }
+}
+
+@keyframes beam-down {
+  from {
+    translate: 0 -10rem;
+  }
+  to {
+    translate: 0 100vh;
+  }
+}
+
+@keyframes confetti-fall {
+  from {
+    opacity: 1;
+    translate: 0 -2rem;
+    rotate: 0deg;
+  }
+  to {
+    opacity: 0;
+    translate: 0 22rem;
+    rotate: 320deg;
+  }
+}

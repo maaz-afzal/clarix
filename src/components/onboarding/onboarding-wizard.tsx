@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import toast from "react-hot-toast";
@@ -17,6 +16,7 @@ import {
 } from "@/lib/validations/workspace";
 import { TemplateStep } from "./template-step";
 import { useWizardDraft, type WizardDraft } from "./use-wizard-draft";
+import { useWizardHistory } from "./use-wizard-history";
 import { useWorkspaceName } from "./use-workspace-name";
 import { BoardPreview, SidebarPreview } from "./wizard-preview";
 import { HEADING_CLASS, LEAD_CLASS, WizardShell } from "./wizard-shell";
@@ -44,8 +44,8 @@ export function OnboardingWizard({
   title,
   backHref,
 }: OnboardingWizardProps) {
-  const router = useRouter();
   const [step, setStep] = useState(0);
+  const history = useWizardHistory(setStep);
   const [isPending, startTransition] = useTransition();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [hasMoved, setHasMoved] = useState(false);
@@ -80,11 +80,6 @@ export function OnboardingWizard({
     if (hasMoved) headingRef.current?.focus();
   }, [hasMoved, step]);
 
-  function goTo(next: number) {
-    setHasMoved(true);
-    setStep(next);
-  }
-
   function onSubmit(data: CreateWorkspaceInput) {
     startTransition(async () => {
       try {
@@ -93,7 +88,8 @@ export function OnboardingWizard({
           if (check.success && !check.available) {
             markTaken(data.name, check.suggestions ?? []);
           } else {
-            goTo(1);
+            setHasMoved(true);
+            history.forward();
           }
           return;
         }
@@ -103,7 +99,8 @@ export function OnboardingWizard({
         if (!result.success) {
           if (result.suggestions) {
             markTaken(data.name, result.suggestions);
-            goTo(0);
+            setHasMoved(true);
+            history.back();
             return;
           }
           toast.error(result.error || "Something went wrong!");
@@ -112,7 +109,7 @@ export function OnboardingWizard({
 
         clearDraft();
         toast.success("Workspace successfully created");
-        router.push(`/onboarding/${result.slug}/invite`);
+        history.finish(result.slug!);
       } catch {
         toast.error("Something went wrong. Please try again.");
       }
@@ -172,7 +169,7 @@ export function OnboardingWizard({
             <button
               type="button"
               disabled={isPending}
-              onClick={() => goTo(0)}
+              onClick={history.back}
               className={cn(
                 buttonStyles("secondary"),
                 "max-sm:px-4 disabled:opacity-60",
@@ -186,7 +183,7 @@ export function OnboardingWizard({
             <SubmitButton
               pending={isPending}
               pendingText={step === 0 ? "Checking..." : "Creating..."}
-              disabled={isPending || isTaken}
+              disabled={isPending || isTaken || history.leaving}
             >
               {step === 0 ? "Continue" : "Create workspace"}
             </SubmitButton>

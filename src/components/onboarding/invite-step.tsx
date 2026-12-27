@@ -3,14 +3,15 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useFieldArray, useForm, useWatch } from "react-hook-form";
+import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import toast from "react-hot-toast";
-import { Check, Copy, Plus } from "lucide-react";
+import { Check, Copy, Plus, X } from "lucide-react";
 import { inviteMember } from "@/actions/members";
 import { SubmitButton } from "@/components/auth/auth-ui";
 import { buttonStyles } from "@/components/landing/shared";
 import { cn } from "@/lib/utils";
 import { inviteMemberSchema } from "@/lib/validations/members";
+import { RoleSelect, type Role } from "./role-select";
 import { TeamPreview } from "./wizard-preview";
 import { HEADING_CLASS, LEAD_CLASS, WizardShell } from "./wizard-shell";
 
@@ -19,7 +20,7 @@ const MAX_ROWS = 10;
 
 interface Invite {
   email: string;
-  role: "member" | "admin";
+  role: Role;
 }
 
 type Outcome = { url: string } | { error: string };
@@ -64,20 +65,27 @@ export function InviteStep({
   slug,
   name,
   color,
+  pending,
 }: {
   slug: string;
   name: string;
   color: string;
+  pending: number;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({});
-  const { register, control, handleSubmit } = useForm<{ invites: Invite[] }>({
+  const { register, control, handleSubmit, setFocus } = useForm<{
+    invites: Invite[];
+  }>({
     defaultValues: {
       invites: Array.from({ length: START_ROWS }, () => ({ ...EMPTY })),
     },
   });
-  const { fields, append } = useFieldArray({ control, name: "invites" });
+  const { fields, append, remove, update } = useFieldArray({
+    control,
+    name: "invites",
+  });
   const rows = useWatch({ control, name: "invites" });
 
   const isSent = (email: string) => {
@@ -87,6 +95,16 @@ export function InviteStep({
   const typed = rows.map((row) => normalize(row.email)).filter(Boolean);
   const unsent = typed.filter((email) => !isSent(email));
   const readyUrl = `/onboarding/${slug}/ready`;
+
+  function removeRow(index: number) {
+    if (fields.length === 1) {
+      update(0, { ...EMPTY });
+    } else {
+      remove(index);
+    }
+    const next = Math.max(0, Math.min(index, fields.length - 2));
+    setTimeout(() => setFocus(`invites.${next}.email`));
+  }
 
   function onSubmit({ invites }: { invites: Invite[] }) {
     if (unsent.length === 0) {
@@ -153,6 +171,13 @@ export function InviteStep({
           Work is easier together. Copy a link if the email does not arrive.
         </p>
 
+        {pending > 0 && Object.keys(outcomes).length === 0 && (
+          <p className="mb-4 rounded-full bg-mist px-4 py-2.5 text-xs">
+            {pending} {pending === 1 ? "invitation is" : "invitations are"}{" "}
+            already waiting to be accepted.
+          </p>
+        )}
+
         <div className="space-y-3">
           {fields.map((field, index) => {
             const email = normalize(rows[index]?.email ?? "");
@@ -175,23 +200,44 @@ export function InviteStep({
                     type="email"
                     inputMode="email"
                     autoComplete="off"
-                    placeholder="teammate@example.com"
+                    placeholder="Email address"
                     aria-label={`Email of teammate ${index + 1}`}
                     aria-invalid={!!error}
                     readOnly={sent}
                     disabled={isPending}
-                    className={cn(FIELD, "min-w-0 flex-1 px-5")}
+                    className={cn(FIELD, "min-w-0 flex-1 px-4 sm:px-5")}
                     {...register(`invites.${index}.email`)}
                   />
-                  <select
-                    aria-label={`Role of teammate ${index + 1}`}
-                    disabled={isPending || sent}
-                    className={cn(FIELD, "w-28 px-3")}
-                    {...register(`invites.${index}.role`)}
-                  >
-                    <option value="member">Member</option>
-                    <option value="admin">Admin</option>
-                  </select>
+                  <Controller
+                    control={control}
+                    name={`invites.${index}.role`}
+                    render={({ field: role }) => (
+                      <RoleSelect
+                        value={role.value}
+                        onChange={role.onChange}
+                        disabled={isPending || sent}
+                        label={`Role of teammate ${index + 1}`}
+                      />
+                    )}
+                  />
+                  {sent ? (
+                    <span
+                      className="flex size-9 shrink-0 items-center justify-center self-center text-[#3d6354]"
+                      aria-hidden
+                    >
+                      <Check className="size-4" />
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => removeRow(index)}
+                      aria-label={`Remove teammate ${index + 1}`}
+                      className="flex size-9 shrink-0 items-center justify-center self-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-2 focus-visible:outline-plum disabled:opacity-50"
+                    >
+                      <X className="size-4" aria-hidden />
+                    </button>
+                  )}
                 </div>
                 <div aria-live="polite">
                   {error && (

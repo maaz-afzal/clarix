@@ -34,7 +34,7 @@ export function TemplateStep({
   return (
     <fieldset>
       <legend className="sr-only">Starter project</legend>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-2.5 sm:grid-cols-2">
         {TEMPLATE_IDS.map((id) => {
           const Icon = ICONS[id];
           return (

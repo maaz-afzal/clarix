@@ -18,5 +18,12 @@ export default async function OnboardingInvitePage({
   const summary = await getOnboardingSummary(membership.workspaceId);
   if (!summary) redirect("/onboarding");
 
-  return <InviteStep slug={slug} name={summary.name} color={summary.color} />;
+  return (
+    <InviteStep
+      slug={slug}
+      name={summary.name}
+      color={summary.color}
+      pending={summary.invites}
+    />
+  );
 }
