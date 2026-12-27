@@ -27,11 +27,13 @@ interface ActionResult {
   error?: string;
 }
 
+type InviteResult = ActionResult & { inviteUrl?: string };
+
 export async function inviteMember(
   workspaceSlug: string,
   data: { email: string; role: string },
-): Promise<ActionResult> {
-  return safeAction(async () => {
+): Promise<InviteResult> {
+  return safeAction<InviteResult>(async () => {
     const { userId, membership } = await verifyPermission(
       workspaceSlug,
       "member_invite",
@@ -136,7 +138,7 @@ export async function inviteMember(
 
       revalidatePath(`/${workspaceSlug}/settings/members`);
 
-      return { success: true };
+      return { success: true, inviteUrl };
     } catch (error) {
       console.error("Invite error:", error);
       return { success: false, error: "Could not send invitation" };

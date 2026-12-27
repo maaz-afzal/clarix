@@ -3,8 +3,7 @@ import { Folder, LayoutDashboard, Search, Settings } from "lucide-react";
 import { STARTER_TEMPLATES, type TemplateId } from "@/lib/starter-templates";
 import { getInitials, cn } from "@/lib/utils";
 
-interface WizardPreviewProps {
-  step: number;
+interface PreviewChoices {
   name: string;
   color: string;
   template: TemplateId;
@@ -23,7 +22,13 @@ const COLUMNS = [
   { status: "done", label: "Done" },
 ];
 
-function WorkspaceBadge({ name, color }: { name: string; color: string }) {
+export function WorkspaceBadge({
+  name,
+  color,
+}: {
+  name: string;
+  color: string;
+}) {
   return (
     <div className="flex min-w-0 items-center gap-3">
       <span
@@ -39,7 +44,13 @@ function WorkspaceBadge({ name, color }: { name: string; color: string }) {
   );
 }
 
-function SidebarPreview({ name, color }: { name: string; color: string }) {
+export function SidebarPreview({
+  name,
+  color,
+}: {
+  name: string;
+  color: string;
+}) {
   return (
     <div className="relative w-full max-w-72">
       <div className="rounded-3xl bg-white p-5 text-ink shadow-2xl">
@@ -71,11 +82,7 @@ function SidebarPreview({ name, color }: { name: string; color: string }) {
   );
 }
 
-function BoardPreview({
-  name,
-  color,
-  template,
-}: Omit<WizardPreviewProps, "step">) {
+export function BoardPreview({ name, color, template }: PreviewChoices) {
   const starter = STARTER_TEMPLATES[template];
 
   return (
@@ -122,22 +129,65 @@ function BoardPreview({
   );
 }
 
-export function WizardPreview({ step, ...choices }: WizardPreviewProps) {
+export function TeamPreview({
+  name,
+  color,
+  emails,
+}: {
+  name: string;
+  color: string;
+  emails: string[];
+}) {
   return (
-    <div
-      aria-hidden
-      className="relative isolate hidden items-center justify-center overflow-hidden rounded-[2rem] bg-ink p-10 text-white lg:flex"
-    >
-      <div className="absolute inset-0 -z-10 bg-[linear-gradient(to_right,rgb(203_184_232/0.12)_1px,transparent_1px),linear-gradient(to_bottom,rgb(203_184_232/0.12)_1px,transparent_1px)] bg-size-[44px_44px]" />
-      <div
-        key={step}
-        className="flex w-full justify-center motion-safe:animate-[step-in_0.35s_ease-out]"
-      >
-        {step === 0 ? (
-          <SidebarPreview name={choices.name} color={choices.color} />
-        ) : (
-          <BoardPreview {...choices} />
+    <div className="w-full max-w-80 rounded-3xl bg-white p-5 text-ink shadow-2xl">
+      <WorkspaceBadge name={name} color={color} />
+      <ul className="mt-6 space-y-3 text-sm">
+        <li className="flex items-center gap-3">
+          <span className="flex size-9 items-center justify-center rounded-full bg-ink text-[11px] font-bold text-lilac">
+            You
+          </span>
+          <span className="flex-1">You</span>
+          <span className="text-xs text-muted-foreground">Owner</span>
+        </li>
+        {emails.length === 0 && (
+          <li className="rounded-2xl border border-dashed px-4 py-6 text-center text-xs text-muted-foreground">
+            Teammates appear here as you type
+          </li>
         )}
+        {emails.slice(0, 5).map((email, index) => (
+          <li
+            key={index}
+            className="flex items-center gap-3 motion-safe:animate-[step-in_0.3s_ease-out]"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-mist text-xs font-bold text-plum uppercase">
+              {email.slice(0, 2)}
+            </span>
+            <span className="min-w-0 flex-1 truncate">{email}</span>
+          </li>
+        ))}
+      </ul>
+      {emails.length > 5 && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          and {emails.length - 5} more
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function ReadyPreview({ name, color }: { name: string; color: string }) {
+  return (
+    <div className="flex w-full flex-col items-center">
+      <Image
+        src="/mascots/signup.webp"
+        alt=""
+        width={832}
+        height={900}
+        sizes="300px"
+        className="h-80 w-auto drop-shadow-[0_24px_30px_rgb(0_0_0/0.35)] motion-safe:animate-[auth-float_6s_ease-in-out_infinite]"
+      />
+      <div className="mt-6 max-w-full rounded-full bg-white py-3 pr-6 pl-3 text-ink shadow-2xl">
+        <WorkspaceBadge name={name} color={color} />
       </div>
     </div>
   );
