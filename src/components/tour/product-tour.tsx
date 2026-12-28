@@ -19,7 +19,7 @@ interface TourStep {
 const TOUR_STEPS: TourStep[] = [
   {
     title: "Welcome to Clarix",
-    content: "Let me show you around your dashboard — it only takes a minute.",
+    content: "Let me show you around your dashboard. It only takes a minute.",
   },
   {
     target: "[data-tour='stats']",
@@ -37,7 +37,7 @@ const TOUR_STEPS: TourStep[] = [
     target: "[data-tour='activity']",
     title: "Recent Activity",
     content:
-      "See what your team is doing — task changes, comments, and assignments, as they happen.",
+      "See what your team is doing: task changes, comments, and assignments, as they happen.",
   },
   {
     target: ["[data-tour='nav-search']", "[data-tour='mobile-search']"],
@@ -49,7 +49,7 @@ const TOUR_STEPS: TourStep[] = [
     target: "[data-tour='copilot']",
     title: "AI Copilot",
     content:
-      'The copilot answers questions about your workspace — try asking "Which tasks are overdue?"',
+      'The copilot answers questions about your workspace. Try asking "Which tasks are overdue?"',
   },
   {
     title: "You're all set!",
@@ -250,13 +250,11 @@ export default function ProductTour({ forceStart = false }: ProductTourProps) {
 
   return (
     <>
-      {/* Click blocker — tour ke dauran page interaction band. */}
-      <div className="fixed inset-0 z-[60]" aria-hidden="true" />
+      <div className="fixed inset-0 z-60" aria-hidden="true" />
 
-      {/* Dim + spotlight cutout (ya centered steps ke liye full dim) */}
       {rect ? (
         <div
-          className="fixed z-[60] rounded-lg border-2 border-primary/70 pointer-events-none motion-safe:transition-all motion-safe:duration-200"
+          className="fixed z-60 rounded-lg border-2 border-primary/70 pointer-events-none motion-safe:transition-all motion-safe:duration-200"
           style={{
             left: rect.left - 6,
             top: rect.top - 6,
@@ -268,14 +266,14 @@ export default function ProductTour({ forceStart = false }: ProductTourProps) {
         />
       ) : (
         <div
-          className="fixed inset-0 z-[60] bg-black/55 pointer-events-none"
+          className="fixed inset-0 z-60 bg-black/55 pointer-events-none"
           aria-hidden="true"
         />
       )}
 
       {/* Tooltip */}
       <div
-        className="fixed z-[61] rounded-xl border bg-card p-4 shadow-xl"
+        className="fixed z-61 rounded-xl border bg-card p-4 shadow-xl"
         style={tooltipStyle}
         role="dialog"
         aria-modal="true"

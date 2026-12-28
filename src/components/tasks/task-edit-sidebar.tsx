@@ -287,7 +287,7 @@ export default function TaskEditSidebar({
           <DropdownMenuContent align="start" className="w-56">
             {labels.length === 0 ? (
               <p className="px-2 py-1.5 text-xs text-muted-foreground">
-                No labels yet — create them in Settings → Labels
+                No labels yet. Create them in Settings → Labels
               </p>
             ) : (
               labels.map((label) => {
@@ -297,8 +297,6 @@ export default function TaskEditSidebar({
                 return (
                   <DropdownMenuItem
                     key={label._id}
-                    // Multi-select: menu khula rahe taake lagataar
-                    // labels toggle kiye ja sakein.
                     closeOnClick={false}
                     onClick={() => toggleLabel(label._id)}
                     className="flex items-center gap-2"

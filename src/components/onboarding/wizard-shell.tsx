@@ -1,7 +1,7 @@
 import { Logo } from "@/components/landing/shared";
 import { displayFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
-import { OnboardingBackdrop } from "./backdrop";
+import { JourneyBackdrop } from "./journey-backdrop";
 import { PreviewPanel } from "./preview-panel";
 
 export const STEPS = ["Workspace", "Starter project", "Invite team", "Ready"];
@@ -29,8 +29,8 @@ export function WizardShell({
     <div
       className={`${displayFont.variable} theme-public relative isolate flex min-h-dvh items-center p-3 sm:p-6`}
     >
-      <OnboardingBackdrop />
-      <div className="mx-auto grid w-full max-w-5xl gap-3 rounded-[2.5rem] border bg-card p-3 shadow-[0_50px_100px_-60px_rgb(35_26_49/0.45)] lg:min-h-[44rem] lg:grid-cols-2">
+      <JourneyBackdrop step={step} />
+      <div className="mx-auto grid w-full max-w-5xl gap-3 rounded-[2.5rem] border bg-card p-3 shadow-[0_50px_100px_-60px_rgb(35_26_49/0.45)] lg:min-h-176 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col px-2 py-3 sm:px-8 sm:py-5">
           <header className="flex min-h-10 items-center justify-between gap-4">
             <Logo />

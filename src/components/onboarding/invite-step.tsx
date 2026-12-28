@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import toast from "react-hot-toast";
-import { Check, Copy, Plus, X } from "lucide-react";
+import { Check, Link2, Plus, X } from "lucide-react";
 import { inviteMember } from "@/actions/members";
 import { SubmitButton } from "@/components/auth/auth-ui";
 import { buttonStyles } from "@/components/landing/shared";
@@ -15,7 +15,6 @@ import { RoleSelect, type Role } from "./role-select";
 import { TeamPreview } from "./wizard-preview";
 import { HEADING_CLASS, LEAD_CLASS, WizardShell } from "./wizard-shell";
 
-const START_ROWS = 3;
 const MAX_ROWS = 10;
 
 interface Invite {
@@ -23,7 +22,7 @@ interface Invite {
   role: Role;
 }
 
-type Outcome = { url: string } | { error: string };
+type Sent = Invite & { url: string };
 
 const EMPTY: Invite = { email: "", role: "member" };
 
@@ -32,32 +31,57 @@ const FIELD =
 
 const normalize = (email: string) => email.trim().toLowerCase();
 
-function CopyLink({ url }: { url: string }) {
+function SentInvite({ invite }: { invite: Sent }) {
   const [copied, setCopied] = useState(false);
   const [blocked, setBlocked] = useState(false);
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(invite.url);
       setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     } catch {
       setBlocked(true);
     }
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2 pl-4 text-xs">
-      <span className="font-medium text-[#3d6354]">Invite created</span>
+    <li className="flex flex-wrap items-center gap-3 py-2.5 pr-2.5 pl-3 motion-safe:animate-[step-in_0.3s_ease-out]">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-mist text-xs font-bold text-plum uppercase">
+        {invite.email.slice(0, 2)}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium">
+          {invite.email}
+        </span>
+        <span className="block text-xs text-muted-foreground capitalize">
+          {invite.role}
+        </span>
+      </span>
       <button
         type="button"
         onClick={copy}
-        className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-medium hover:border-ink/30 focus-visible:outline-2 focus-visible:outline-plum"
+        aria-label={`Copy invite link for ${invite.email}`}
+        className={cn(
+          "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-plum",
+          copied ? "bg-[#e3efe9] text-[#2f5546]" : "bg-oat hover:bg-mist",
+        )}
       >
-        {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
-        {copied ? "Copied" : "Copy invite link"}
+        {copied ? (
+          <Check className="size-3.5" aria-hidden />
+        ) : (
+          <Link2 className="size-3.5" aria-hidden />
+        )}
+        <span className="max-sm:sr-only">
+          {copied ? "Copied" : "Copy link"}
+        </span>
       </button>
-      {blocked && <span className="w-full break-all select-all">{url}</span>}
-    </div>
+      {blocked && (
+        <span className="w-full text-xs break-all select-all">
+          {invite.url}
+        </span>
+      )}
+    </li>
   );
 }
 
@@ -74,13 +98,12 @@ export function InviteStep({
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({});
-  const { register, control, handleSubmit, setFocus } = useForm<{
+  const [sent, setSent] = useState<Sent[]>([]);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const { register, control, handleSubmit, setFocus, reset } = useForm<{
     invites: Invite[];
   }>({
-    defaultValues: {
-      invites: Array.from({ length: START_ROWS }, () => ({ ...EMPTY })),
-    },
+    defaultValues: { invites: [{ ...EMPTY }] },
   });
   const { fields, append, remove, update } = useFieldArray({
     control,
@@ -88,12 +111,8 @@ export function InviteStep({
   });
   const rows = useWatch({ control, name: "invites" });
 
-  const isSent = (email: string) => {
-    const outcome = outcomes[normalize(email)];
-    return !!outcome && "url" in outcome;
-  };
+  const invited = new Set(sent.map((invite) => invite.email));
   const typed = rows.map((row) => normalize(row.email)).filter(Boolean);
-  const unsent = typed.filter((email) => !isSent(email));
   const readyUrl = `/onboarding/${slug}/ready`;
 
   function removeRow(index: number) {
@@ -107,44 +126,45 @@ export function InviteStep({
   }
 
   function onSubmit({ invites }: { invites: Invite[] }) {
-    if (unsent.length === 0) {
+    if (typed.length === 0) {
       router.push(readyUrl);
       return;
     }
 
     startTransition(async () => {
-      const next: Record<string, Outcome> = { ...outcomes };
-      const seen = new Set<string>();
-      let failed = 0;
+      const failed: Invite[] = [];
+      const problems: Record<string, string> = {};
+      const seen = new Set(invited);
+      let created = 0;
 
       for (const invite of invites) {
         const email = normalize(invite.email);
-        if (!email || seen.has(email) || isSent(email)) continue;
+        if (!email || seen.has(email)) continue;
         seen.add(email);
 
         const parsed = inviteMemberSchema.safeParse({ ...invite, email });
+        let error = "Could not send invitation";
         try {
           const result = parsed.success
             ? await inviteMember(slug, parsed.data)
             : { success: false, error: parsed.error.issues[0].message };
 
           if (result.success && "inviteUrl" in result && result.inviteUrl) {
-            next[email] = { url: result.inviteUrl };
-          } else {
-            failed++;
-            next[email] = {
-              error: result.error || "Could not send invitation",
-            };
+            const url = result.inviteUrl;
+            setSent((list) => [...list, { email, role: invite.role, url }]);
+            created++;
+            continue;
           }
-        } catch {
-          failed++;
-          next[email] = { error: "Could not send invitation" };
-        }
-        setOutcomes({ ...next });
+          error = result.error || error;
+        } catch {}
+        problems[email] = error;
+        failed.push(invite);
       }
 
-      if (failed === 0) {
-        toast.success("Invitations created");
+      setErrors(problems);
+      reset({ invites: failed.length > 0 ? failed : [{ ...EMPTY }] });
+      if (created > 0 && failed.length === 0) {
+        toast.success(created === 1 ? "Invite created" : "Invites created");
       }
     });
   }
@@ -158,7 +178,11 @@ export function InviteStep({
         </Link>
       }
       preview={
-        <TeamPreview name={name} color={color} emails={[...new Set(typed)]} />
+        <TeamPreview
+          name={name}
+          color={color}
+          emails={[...new Set([...invited, ...typed])]}
+        />
       }
     >
       <form
@@ -168,10 +192,10 @@ export function InviteStep({
       >
         <h1 className={HEADING_CLASS}>Invite your team</h1>
         <p className={LEAD_CLASS}>
-          Work is easier together. Copy a link if the email does not arrive.
+          Work is easier together. You can also share each invite as a link.
         </p>
 
-        {pending > 0 && Object.keys(outcomes).length === 0 && (
+        {pending > 0 && sent.length === 0 && (
           <p className="mb-4 rounded-full bg-mist px-4 py-2.5 text-xs">
             {pending} {pending === 1 ? "invitation is" : "invitations are"}{" "}
             already waiting to be accepted.
@@ -181,17 +205,17 @@ export function InviteStep({
         <div className="space-y-3">
           {fields.map((field, index) => {
             const email = normalize(rows[index]?.email ?? "");
-            const duplicate =
+            const repeated =
               !!email &&
-              typed.indexOf(email) < typed.lastIndexOf(email) &&
               rows.findIndex((row) => normalize(row.email) === email) !== index;
-            const outcome = email && !duplicate ? outcomes[email] : undefined;
-            const sent = !!outcome && "url" in outcome;
-            const error = duplicate
-              ? "Already listed above"
-              : outcome && "error" in outcome
-                ? outcome.error
-                : null;
+            const error = !email
+              ? null
+              : invited.has(email)
+                ? "Already invited"
+                : repeated
+                  ? "Already listed above"
+                  : errors[email];
+            const removable = fields.length > 1 || !!email;
 
             return (
               <div key={field.id} className="space-y-2">
@@ -203,7 +227,6 @@ export function InviteStep({
                     placeholder="Email address"
                     aria-label={`Email of teammate ${index + 1}`}
                     aria-invalid={!!error}
-                    readOnly={sent}
                     disabled={isPending}
                     className={cn(FIELD, "min-w-0 flex-1 px-4 sm:px-5")}
                     {...register(`invites.${index}.email`)}
@@ -215,19 +238,12 @@ export function InviteStep({
                       <RoleSelect
                         value={role.value}
                         onChange={role.onChange}
-                        disabled={isPending || sent}
+                        disabled={isPending}
                         label={`Role of teammate ${index + 1}`}
                       />
                     )}
                   />
-                  {sent ? (
-                    <span
-                      className="flex size-9 shrink-0 items-center justify-center self-center text-[#3d6354]"
-                      aria-hidden
-                    >
-                      <Check className="size-4" />
-                    </span>
-                  ) : (
+                  {removable && (
                     <button
                       type="button"
                       disabled={isPending}
@@ -242,9 +258,6 @@ export function InviteStep({
                 <div aria-live="polite">
                   {error && (
                     <p className="pl-4 text-xs text-destructive">{error}</p>
-                  )}
-                  {outcome && "url" in outcome && (
-                    <CopyLink url={outcome.url} />
                   )}
                 </div>
               </div>
@@ -264,9 +277,28 @@ export function InviteStep({
           </button>
         )}
 
+        <div aria-live="polite">
+          {sent.length > 0 && (
+            <section className="mt-5">
+              <h2 className="pl-1 text-xs font-semibold text-muted-foreground">
+                Invited ({sent.length})
+              </h2>
+              <ul className="mt-2 max-h-52 divide-y overflow-y-auto rounded-3xl border">
+                {sent.map((invite) => (
+                  <SentInvite key={invite.email} invite={invite} />
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+
         <div className="mt-6">
           <SubmitButton pending={isPending} pendingText="Inviting...">
-            {unsent.length > 0 ? "Send invites" : "Continue"}
+            {typed.length === 0
+              ? "Continue"
+              : typed.length === 1
+                ? "Send invite"
+                : "Send invites"}
           </SubmitButton>
         </div>
       </form>

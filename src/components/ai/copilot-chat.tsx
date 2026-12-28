@@ -133,7 +133,7 @@ export default function CopilotChat({
             <div>
               <p className="text-sm font-medium">Ask about your workspace</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                The copilot answers from your projects, tasks, and team — it
+                The copilot answers from your projects, tasks, and team. It
                 never invents data. It can also suggest task changes for you to
                 confirm.
               </p>

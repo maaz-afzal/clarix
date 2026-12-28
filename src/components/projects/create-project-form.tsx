@@ -120,7 +120,7 @@ export default function CreateProjectForm({
           </select>
           {selectedTemplateId && (
             <p className="text-xs text-muted-foreground">
-              Fields are prefilled from the template — edit them before
+              Fields are prefilled from the template. Edit them before
               creating. The template&apos;s task structure will be copied.
             </p>
           )}

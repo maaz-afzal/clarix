@@ -381,21 +381,12 @@ body:has(.theme-public) {
   }
 }
 
-@keyframes beam-across {
+@keyframes ray-sway {
   from {
-    translate: -10rem 0;
+    rotate: -4deg;
   }
   to {
-    translate: 100vw 0;
-  }
-}
-
-@keyframes beam-down {
-  from {
-    translate: 0 -10rem;
-  }
-  to {
-    translate: 0 100vh;
+    rotate: 4deg;
   }
 }
 

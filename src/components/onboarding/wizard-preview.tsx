@@ -1,5 +1,5 @@
-import Image from "next/image";
 import {
+  Check,
   Folder,
   LayoutDashboard,
   ListChecks,
@@ -122,14 +122,6 @@ export function SidebarPreview({
           ))}
         </ul>
       </div>
-      <Image
-        src="/mascots/login.webp"
-        alt=""
-        width={760}
-        height={900}
-        sizes="120px"
-        className="absolute -right-16 -bottom-14 h-36 w-auto drop-shadow-[0_16px_20px_rgb(0_0_0/0.35)]"
-      />
     </div>
   );
 }
@@ -255,14 +247,13 @@ export function ReadyPreview({ name, color }: { name: string; color: string }) {
           style={{ left, backgroundColor: fill, animationDelay: `${delay}s` }}
         />
       ))}
-      <Image
-        src="/mascots/signup.webp"
-        alt=""
-        width={832}
-        height={900}
-        sizes="300px"
-        className="h-80 w-auto drop-shadow-[0_24px_30px_rgb(0_0_0/0.35)] motion-safe:animate-[auth-float_6s_ease-in-out_infinite]"
-      />
+      <div className="relative flex size-52 items-center justify-center">
+        <span className="absolute inset-0 rounded-full border border-lilac/20 motion-safe:animate-ping motion-safe:repeat-2" />
+        <span className="absolute inset-6 rounded-full bg-lilac/15" />
+        <span className="flex size-28 items-center justify-center rounded-full bg-paper text-ink shadow-2xl">
+          <Check className="size-14" strokeWidth={2.5} />
+        </span>
+      </div>
       <div className="mt-6 max-w-full rounded-full bg-white py-3 pr-6 pl-3 text-ink shadow-2xl">
         <WorkspaceBadge name={name} color={color} />
       </div>
