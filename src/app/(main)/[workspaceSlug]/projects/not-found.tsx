@@ -1,5 +1,7 @@
 import Link from "next/link"
-import ErrorState from "@/components/shared/error-state"
+import ErrorState, {
+  SECONDARY_ACTION,
+} from "@/components/shared/error-state";
 
 export default function ProjectNotFound() {
   return (
@@ -9,7 +11,7 @@ export default function ProjectNotFound() {
     >
       <Link
         href="/"
-        className="rounded-md border px-4 py-2 text-sm hover:bg-accent"
+        className={SECONDARY_ACTION}
       >
         Go to Home
       </Link>

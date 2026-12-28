@@ -3,7 +3,10 @@
 import { useEffect } from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
-import ErrorState from "@/components/shared/error-state"
+import ErrorState, {
+  PRIMARY_ACTION,
+  SECONDARY_ACTION,
+} from "@/components/shared/error-state";
 import { useRetry } from "@/hooks/use-retry"
 
 type Props = {
@@ -29,13 +32,13 @@ export default function ProjectError({ error, reset }: Props) {
         type="button"
         onClick={retry}
         disabled={isPending}
-        className="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
+        className={PRIMARY_ACTION}
       >
         {isPending ? "Retrying..." : "Try Again"}
       </button>
       <Link
         href={`/${workspaceSlug}/projects`}
-        className="rounded-md border px-4 py-2 text-sm hover:bg-accent"
+        className={SECONDARY_ACTION}
       >
         Go to Projects
       </Link>

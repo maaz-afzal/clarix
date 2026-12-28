@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { acceptInvitation } from "@/actions/members";
-import Link from "next/link";
+import { ButtonLink } from "@/components/landing/shared";
+import { StatusScreen } from "@/components/shared/status-screen";
+import { SwitchAccount } from "./switch-account";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -27,19 +29,15 @@ export default async function InvitePage({ params }: Props) {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      <div className="text-center space-y-4 max-w-md">
-        <h1 className="text-2xl font-bold">Invitation Error</h1>
-        <p className="text-muted-foreground">
-          {result.error || "Invitation is not valid"}
-        </p>
-        <Link
-          href="/"
-          className="inline-block px-4 py-2 bg-primary text-primary-foreground rounded-md text-sm"
-        >
-          Go to Home
-        </Link>
-      </div>
-    </div>
+    <StatusScreen
+      mascot="thinking"
+      title="This invite did not work"
+      description={`${result.error || "Invitation is not valid"}. You are signed in as ${session.user.email}.`}
+    >
+      <SwitchAccount token={token} />
+      <ButtonLink href="/onboarding" variant="secondary">
+        Go to my workspace
+      </ButtonLink>
+    </StatusScreen>
   );
 }
