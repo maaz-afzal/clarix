@@ -8,6 +8,7 @@ const RESERVED_SLUGS = new Set([
   "monitoring",
   "onboarding",
   "opengraph-image",
+  "privacy",
   "register",
   "reset-password",
   "twitter-image",

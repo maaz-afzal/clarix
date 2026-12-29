@@ -13,6 +13,7 @@ export default auth((request) => {
 
   const isPublicRoute =
     pathname === "/" ||
+    matches("/privacy") ||
     isAuthRoute ||
     matches("/forgot-password") ||
     matches("/reset-password") ||

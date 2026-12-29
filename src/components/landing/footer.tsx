@@ -58,7 +58,12 @@ export function Footer() {
         </div>
 
         <div className="flex flex-col items-center justify-between gap-2 border-t border-ink/10 px-8 py-6 text-xs text-muted-foreground sm:flex-row sm:px-12">
-          <p>© 2026 Clarix</p>
+          <p>
+            © 2026 Clarix
+            <Link href="/privacy" className="ml-4 underline underline-offset-4">
+              Privacy Policy
+            </Link>
+          </p>
           <a href="#top" className="rounded-full px-3 py-1.5 hover:bg-paper">
             Back to top
           </a>
