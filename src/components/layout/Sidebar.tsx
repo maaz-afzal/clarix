@@ -9,20 +9,15 @@ import {
   Bell,
   Search,
   Settings,
-  ChevronLeft,
-  ChevronRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import LogoutButton from "../auth/logout-button";
+import UserMenu from "@/components/layout/user-menu";
 import WorkspaceSwitcher from "@/components/layout/workspace-switcher";
-import ThemeToggle from "@/components/layout/theme-toggle";
-import UserAvatar from "@/components/shared/user-avatar";
 
 interface SidebarProps {
   workspaceSlug: string;
   workspaceName: string;
   isCollapsed: boolean;
-  onToggle: () => void;
   className?: string;
   onNavigate?: () => void;
   user: {
@@ -51,11 +46,20 @@ interface NavItem {
   tourKey?: string;
 }
 
+function itemClass(isActive: boolean, isCollapsed: boolean) {
+  return cn(
+    "flex h-9 items-center rounded-lg text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+    isCollapsed ? "justify-center" : "gap-3 px-3",
+    isActive
+      ? "bg-background font-medium text-foreground shadow-[0_1px_2px_rgb(35_26_49/0.08),0_0_0_1px_var(--sidebar-border)]"
+      : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+  );
+}
+
 export default function Sidebar({
   workspaceSlug,
   workspaceName,
   isCollapsed,
-  onToggle,
   className,
   onNavigate,
   user,
@@ -102,19 +106,13 @@ export default function Sidebar({
   return (
     <aside
       className={cn(
-        "fixed inset-y-0 left-0 z-50 flex flex-col",
-        "border-r border-sidebar-border bg-sidebar",
-        "transition-[width,transform] duration-300 ease-in-out",
+        "fixed inset-y-0 left-0 z-50 flex flex-col bg-sidebar max-md:border-r max-md:border-sidebar-border",
+        "transition-[width,translate,visibility] duration-300 ease-in-out",
         isCollapsed ? "w-60 md:w-16" : "w-60",
         className,
       )}
     >
-      <div
-        className={cn(
-          "border-b transition-[padding] duration-200",
-          isCollapsed ? "p-2" : "p-4",
-        )}
-      >
+      <div className={isCollapsed ? "p-2" : "p-3"}>
         <WorkspaceSwitcher
           currentSlug={workspaceSlug}
           workspaceName={workspaceName}
@@ -124,9 +122,10 @@ export default function Sidebar({
       </div>
 
       <nav
+        aria-label="Main"
         className={cn(
-          "flex-1 overflow-y-auto transition-[padding] duration-200",
-          isCollapsed ? "space-y-1 p-2" : "space-y-1 p-3",
+          "flex-1 space-y-0.5 overflow-y-auto py-1",
+          isCollapsed ? "px-2" : "px-3",
         )}
       >
         {navItems.map((item) => {
@@ -145,20 +144,17 @@ export default function Sidebar({
               onClick={onNavigate}
               title={isCollapsed ? item.label : undefined}
               aria-label={isCollapsed ? item.label : undefined}
+              aria-current={isActive ? "page" : undefined}
               data-tour={item.tourKey}
-              className={cn(
-                "flex items-center rounded-md text-sm transition-colors",
-                isCollapsed ? "h-10 justify-center px-0" : "gap-3 px-3 py-2",
-                isActive
-                  ? "bg-accent font-medium text-accent-foreground"
-                  : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
-              )}
+              className={itemClass(isActive, isCollapsed)}
             >
-              <Icon className="h-4 w-4 shrink-0" />
+              <Icon
+                className={cn("size-4 shrink-0", isActive && "text-primary")}
+              />
 
               {!isCollapsed && <span>{item.label}</span>}
               {!isCollapsed && showBadge && (
-                <span className="ml-auto text-xs bg-primary text-primary-foreground rounded-full px-1.5 py-0.5 min-w-5 text-center">
+                <span className="ml-auto min-w-5 rounded-full bg-primary px-1.5 py-0.5 text-center text-[11px] font-medium text-primary-foreground">
                   {unreadCount > 99 ? "99+" : unreadCount}
                 </span>
               )}
@@ -167,9 +163,11 @@ export default function Sidebar({
         })}
 
         {navProjects.length > 0 && (
-          <div className="mt-4">
-            {!isCollapsed && (
-              <p className="mb-1 px-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+          <div className="pt-5">
+            {isCollapsed ? (
+              <div className="mx-2 mb-2 border-t border-sidebar-border" />
+            ) : (
+              <p className="mb-1.5 px-3 text-xs font-medium text-muted-foreground">
                 Projects
               </p>
             )}
@@ -185,20 +183,14 @@ export default function Sidebar({
                     onClick={onNavigate}
                     title={isCollapsed ? project.name : undefined}
                     aria-label={isCollapsed ? project.name : undefined}
-                    className={cn(
-                      "flex items-center rounded-md text-sm transition-colors",
-                      isCollapsed
-                        ? "h-10 justify-center px-0"
-                        : "gap-3 px-3 py-1.5",
-                      isActive
-                        ? "bg-accent font-medium text-accent-foreground"
-                        : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
-                    )}
+                    className={itemClass(isActive, isCollapsed)}
                   >
-                    <div
-                      className="h-2 w-2 shrink-0 rounded-full"
-                      style={{ backgroundColor: project.color }}
-                    />
+                    <span className="flex size-4 shrink-0 items-center justify-center">
+                      <span
+                        className="size-2.5 rounded-[3px]"
+                        style={{ backgroundColor: project.color }}
+                      />
+                    </span>
 
                     {!isCollapsed && (
                       <span className="truncate">{project.name}</span>
@@ -213,63 +205,17 @@ export default function Sidebar({
 
       <div
         className={cn(
-          "border-t border-border/70 bg-background/80 transition-all duration-200",
+          "border-t border-sidebar-border",
           isCollapsed ? "p-2" : "p-3",
         )}
       >
-        <div
-          className={cn(
-            "rounded-xl transition-colors duration-200 hover:bg-accent/50",
-            isCollapsed ? "flex justify-center p-1" : "p-2",
-          )}
-        >
-          <Link
-            href={`/${workspaceSlug}/settings/profile`}
-            className={cn(
-              "flex items-center",
-              isCollapsed ? "justify-center" : "gap-3",
-            )}
-          >
-            <UserAvatar
-              name={user.name}
-              image={user.image}
-              size={36}
-              decorative
-            />
-
-            {!isCollapsed && (
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold leading-5 text-foreground">
-                  {user.name}
-                </p>
-                <p className="truncate text-xs leading-4 text-muted-foreground">
-                  {user.email}
-                </p>
-              </div>
-            )}
-          </Link>
-
-          {!isCollapsed && (
-            <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/60 pt-3">
-              <LogoutButton />
-              <ThemeToggle />
-            </div>
-          )}
-        </div>
+        <UserMenu
+          workspaceSlug={workspaceSlug}
+          user={user}
+          isCollapsed={isCollapsed}
+          onNavigate={onNavigate}
+        />
       </div>
-
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-        className="absolute right-0 top-1/2 z-50 hidden h-10 w-5 translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-md border bg-background shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground md:flex"
-      >
-        {isCollapsed ? (
-          <ChevronRight className="h-4 w-4" />
-        ) : (
-          <ChevronLeft className="h-4 w-4" />
-        )}
-      </button>
     </aside>
   );
 }

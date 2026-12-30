@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import Sidebar from "@/components/layout/Sidebar";
 import CommandPalette from "@/components/search/command-palette";
 import CopilotDrawer from "@/components/ai/copilot-drawer";
-import { Menu, Search } from "lucide-react";
+import TopBar from "@/components/layout/top-bar";
 import { getPusherClient } from "@/lib/pusher-client";
 
 type Workspace = {
@@ -98,7 +98,7 @@ export default function WorkspaceShell({
   }, []);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-sidebar">
       <CommandPalette
         workspaceSlug={workspaceSlug}
         open={paletteOpen}
@@ -124,59 +124,46 @@ export default function WorkspaceShell({
         )}
       />
 
-      <button
-        type="button"
-        onClick={() => setMobileOpen(true)}
-        aria-label="Open navigation menu"
-        aria-expanded={mobileOpen}
-        className={cn(
-          "fixed top-3 left-3 z-50 p-2 rounded-md bg-background border shadow-sm md:hidden",
-        )}
-      >
-        <Menu className="w-4 h-4" aria-hidden="true" />
-      </button>
-
-      <button
-        type="button"
-        onClick={() => setPaletteOpen(true)}
-        aria-label="Open search"
-        data-tour="mobile-search"
-        className={cn(
-          "fixed top-3 right-3 z-50 p-2 rounded-md bg-background border shadow-sm md:hidden",
-        )}
-      >
-        <Search className="w-4 h-4" aria-hidden="true" />
-      </button>
-
       <Sidebar
         workspaceSlug={workspaceSlug}
         workspaceName={workspaceName}
         isCollapsed={isCollapsed}
-        onToggle={() => setIsCollapsed((prev) => !prev)}
         onNavigate={closeMobileMenu}
         user={user}
         workspaces={workspaces}
         navProjects={navProjects}
         unreadCount={unreadCount}
         className={cn(
-          "transition-transform duration-300 ease-in-out",
-          mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0",
+          mobileOpen
+            ? "translate-x-0"
+            : "max-md:invisible max-md:-translate-x-full",
         )}
       />
 
       <div
         className={cn(
-          "min-h-screen min-w-0 transition-[margin] duration-300 ease-in-out",
+          "min-w-0 transition-[margin] duration-300 ease-in-out md:py-2 md:pr-2",
           isCollapsed ? "md:ml-16" : "md:ml-60",
         )}
       >
-        <main
-          id="main-content"
-          tabIndex={-1}
-          className="min-h-screen min-w-0 px-4 pb-6 pt-20 sm:px-6 md:px-8 md:pt-6"
-        >
-          <div className="mx-auto w-full max-w-screen-2xl">{children}</div>
-        </main>
+        <div className="min-h-screen bg-background md:min-h-[calc(100vh-1rem)] md:rounded-2xl md:border md:shadow-[0_1px_3px_rgb(35_26_49/0.06)]">
+          <TopBar
+            workspaceSlug={workspaceSlug}
+            navProjects={navProjects}
+            unreadCount={unreadCount}
+            mobileOpen={mobileOpen}
+            onOpenMobile={() => setMobileOpen(true)}
+            onToggleSidebar={() => setIsCollapsed((prev) => !prev)}
+            onSearch={() => setPaletteOpen(true)}
+          />
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="min-w-0 px-4 py-6 pb-24 sm:px-6 md:px-8"
+          >
+            <div className="mx-auto w-full max-w-screen-2xl">{children}</div>
+          </main>
+        </div>
       </div>
 
       <CopilotDrawer workspaceSlug={workspaceSlug} />
