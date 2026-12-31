@@ -7,6 +7,7 @@ import UserMenu from "@/components/layout/user-menu";
 
 const TITLES: Record<string, string> = {
   dashboard: "Dashboard",
+  "my-tasks": "My Tasks",
   projects: "Projects",
   activity: "Activity",
   search: "Search",

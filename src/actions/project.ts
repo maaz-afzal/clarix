@@ -92,6 +92,7 @@ export async function updateProject(
       revalidatePath(`/${workspaceSlug}/projects`);
       revalidatePath(`/${workspaceSlug}/projects/${projectId}`);
       revalidatePath(`/${workspaceSlug}/dashboard`);
+      revalidatePath(`/${workspaceSlug}/my-tasks`);
 
       return { success: true };
     } catch (error) {
@@ -129,6 +130,7 @@ export async function archiveProject(
 
       revalidatePath(`/${workspaceSlug}/projects`);
       revalidatePath(`/${workspaceSlug}/dashboard`);
+      revalidatePath(`/${workspaceSlug}/my-tasks`);
 
       return { success: true };
     } catch (error) {
@@ -164,6 +166,7 @@ export async function restoreProject(
       }
 
       revalidatePath(`/${workspaceSlug}/projects`);
+      revalidatePath(`/${workspaceSlug}/my-tasks`);
 
       return { success: true };
     } catch (error) {
@@ -206,6 +209,7 @@ export async function deleteProject(
 
       revalidatePath(`/${workspaceSlug}/projects`);
       revalidatePath(`/${workspaceSlug}/dashboard`);
+      revalidatePath(`/${workspaceSlug}/my-tasks`);
 
       return { success: true };
     } catch (error) {

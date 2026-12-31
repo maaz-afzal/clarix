@@ -48,6 +48,7 @@ const MAX_DEPENDENCIES = 20;
 function revalidateProject(workspaceSlug: string, projectId: string) {
   revalidatePath(`/${workspaceSlug}/projects/${projectId}`, "layout");
   revalidatePath(`/${workspaceSlug}/dashboard`);
+  revalidatePath(`/${workspaceSlug}/my-tasks`);
   revalidatePath(`/${workspaceSlug}/activity`);
 }
 

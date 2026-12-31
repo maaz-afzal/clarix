@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
+  ListTodo,
   FolderKanban,
   History,
   Bell,
@@ -69,7 +70,7 @@ function NavLink({
     >
       <Icon
         className={cn(
-          "size-[18px] shrink-0 transition-colors",
+          "size-4.5 shrink-0 transition-colors",
           isActive ? "text-foreground" : "text-muted-foreground",
         )}
         strokeWidth={1.75}
@@ -162,6 +163,13 @@ export default function Sidebar({
             label="Dashboard"
             icon={LayoutDashboard}
             isActive={pathname === `${base}/dashboard`}
+          />
+          <NavLink
+            {...shared}
+            href={`${base}/my-tasks`}
+            label="My Tasks"
+            icon={ListTodo}
+            isActive={pathname.startsWith(`${base}/my-tasks`)}
           />
           <NavLink
             {...shared}

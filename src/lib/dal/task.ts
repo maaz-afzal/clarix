@@ -2,6 +2,7 @@ import { cache } from "react";
 import connectDB from "@/lib/db";
 import Task, { type ITask } from "@/models/Task";
 import "@/models/Label";
+import Project from "@/models/Project";
 import SavedFilter from "@/models/SavedFilter";
 import mongoose from "mongoose";
 
@@ -200,6 +201,81 @@ export async function getTasksByWorkspace(
   } catch (error) {
     console.error("Failed to fetch workspace tasks:", error);
     throw new Error("Failed to fetch tasks");
+  }
+}
+
+export interface MyTaskItem extends TaskItem {
+  projectName: string;
+  projectColor: string;
+}
+
+export async function getMyTasksForWorkspace(
+  workspaceId: string,
+  userId: string,
+): Promise<MyTaskItem[]> {
+  if (
+    !mongoose.isValidObjectId(workspaceId) ||
+    !mongoose.isValidObjectId(userId)
+  ) {
+    return [];
+  }
+
+  try {
+    await connectDB();
+
+    const workspaceObjectId = new mongoose.Types.ObjectId(workspaceId);
+    const tasks = await Task.find({
+      workspaceId: workspaceObjectId,
+      assigneeId: new mongoose.Types.ObjectId(userId),
+    })
+      .populate<{ assigneeId: PopulatedAssignee | null }>(
+        "assigneeId",
+        "name image",
+      )
+      .populate<{ blockedBy: PopulatedDependency[] }>(
+        "blockedBy",
+        "title status",
+      )
+      .populate<{ labels: PopulatedLabel[] }>("labels", "name color")
+      .sort({ dueDate: 1, createdAt: -1 })
+      .lean();
+
+    if (tasks.length === 0) return [];
+
+    const projectIds = [
+      ...new Set(tasks.map((task) => task.projectId.toString())),
+    ];
+    const projects = await Project.find({
+      _id: {
+        $in: projectIds.map((id) => new mongoose.Types.ObjectId(id)),
+      },
+      workspaceId: workspaceObjectId,
+    })
+      .select("name color")
+      .lean();
+
+    const projectMap = projects.reduce(
+      (acc, project) => {
+        acc[project._id.toString()] = {
+          name: project.name,
+          color: project.color,
+        };
+        return acc;
+      },
+      {} as Record<string, { name: string; color: string }>,
+    );
+
+    return tasks.map((task) => {
+      const project = projectMap[task.projectId.toString()];
+      return {
+        ...toTaskItem(task),
+        projectName: project?.name ?? "Unknown",
+        projectColor: project?.color ?? "#6366f1",
+      };
+    });
+  } catch (error) {
+    console.error("Failed to fetch my tasks:", error);
+    return [];
   }
 }
 

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { requireWorkspaceMember } from "@/lib/authorization";
 import {
   getDashboardStats,
@@ -141,7 +142,15 @@ export default async function DashboardPage({ params, searchParams }: Props) {
 
       {/* My Tasks */}
       <div className="border rounded-xl p-5 bg-card" data-tour="my-tasks">
-        <h2 className="text-sm font-semibold mb-4">My Tasks</h2>
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold">My Tasks</h2>
+          <Link
+            href={`/${workspaceSlug}/my-tasks`}
+            className="text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            View all
+          </Link>
+        </div>
         <Suspense fallback={<SectionSkeleton rows={3} />}>
           <DashboardMyTasks
             workspaceId={workspaceId}
