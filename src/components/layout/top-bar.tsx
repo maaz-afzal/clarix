@@ -70,8 +70,6 @@ export default function TopBar({
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b bg-background/80 px-3 backdrop-blur-xl md:rounded-t-2xl md:px-4">
-      <UserMenu workspaceSlug={workspaceSlug} user={user} />
-      <span aria-hidden className="mx-1 h-6 w-px bg-border" />
       <button
         type="button"
         onClick={onOpenMobile}
@@ -79,7 +77,7 @@ export default function TopBar({
         aria-expanded={mobileOpen}
         className={`${ICON_BUTTON} md:hidden`}
       >
-        <Menu className="size-[18px]" aria-hidden />
+        <Menu className="size-4.5" aria-hidden />
       </button>
       <button
         type="button"
@@ -87,7 +85,7 @@ export default function TopBar({
         aria-label="Toggle sidebar"
         className={`${ICON_BUTTON} max-md:hidden`}
       >
-        <PanelLeft className="size-[18px]" aria-hidden />
+        <PanelLeft className="size-4.5" aria-hidden />
       </button>
 
       <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
@@ -140,7 +138,7 @@ export default function TopBar({
         data-tour="mobile-search"
         className={`${ICON_BUTTON} md:hidden`}
       >
-        <Search className="size-[18px]" aria-hidden />
+        <Search className="size-4.5" aria-hidden />
       </button>
       <Link
         href={`/${workspaceSlug}/notifications`}
@@ -151,11 +149,13 @@ export default function TopBar({
         }
         className={`${ICON_BUTTON} md:size-10 md:rounded-xl md:border`}
       >
-        <Bell className="size-[18px]" aria-hidden />
+        <Bell className="size-4.5" aria-hidden />
         {unreadCount > 0 && (
           <span className="absolute top-2 right-2.5 size-2 rounded-full bg-red-500 ring-2 ring-background" />
         )}
       </Link>
+      <span aria-hidden className="mx-1 h-6 w-px bg-border" />
+      <UserMenu workspaceSlug={workspaceSlug} user={user} />
     </header>
   );
 }

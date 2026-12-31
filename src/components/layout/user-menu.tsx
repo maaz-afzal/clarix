@@ -63,7 +63,7 @@ export default function UserMenu({ workspaceSlug, user }: UserMenuProps) {
       >
         <UserAvatar name={user.name} image={user.image} size={34} decorative />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" sideOffset={10} className="w-72 p-1.5">
+      <DropdownMenuContent align="end" sideOffset={10} className="w-72 p-1.5">
         <div className="flex items-center gap-3 px-2 py-2.5">
           <UserAvatar
             name={user.name}
