@@ -56,17 +56,17 @@ const DUE_DATE_OPTIONS: { value: DueDateFilter; label: string }[] = [
 const UNASSIGNED_VALUE = "__unassign";
 
 const PRIORITY_COLORS: Record<string, string> = {
-  low: "bg-slate-100 text-slate-600",
-  medium: "bg-blue-100 text-blue-600",
-  high: "bg-orange-100 text-orange-600",
-  urgent: "bg-red-100 text-red-600",
+  low: "bg-slate-100 text-slate-600 dark:bg-slate-500/15 dark:text-slate-300",
+  medium: "bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300",
+  high: "bg-orange-100 text-orange-600 dark:bg-orange-500/15 dark:text-orange-300",
+  urgent: "bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-300",
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  todo: "bg-slate-100 text-slate-600",
-  "in-progress": "bg-blue-100 text-blue-600",
-  "in-review": "bg-purple-100 text-purple-600",
-  done: "bg-green-100 text-green-600",
+  todo: "bg-slate-100 text-slate-600 dark:bg-slate-500/15 dark:text-slate-300",
+  "in-progress": "bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300",
+  "in-review": "bg-purple-100 text-purple-600 dark:bg-purple-500/15 dark:text-purple-300",
+  done: "bg-green-100 text-green-600 dark:bg-green-500/15 dark:text-green-300",
 };
 
 interface TaskListViewProps {

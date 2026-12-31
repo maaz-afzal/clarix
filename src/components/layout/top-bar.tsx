@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, ChevronRight, Menu, PanelLeft, Search } from "lucide-react";
+import { Bell, Menu, PanelLeft, Search } from "lucide-react";
+import UserMenu from "@/components/layout/user-menu";
 
 const TITLES: Record<string, string> = {
   dashboard: "Dashboard",
@@ -21,6 +22,8 @@ const ICON_BUTTON =
 
 interface TopBarProps {
   workspaceSlug: string;
+  workspaceName: string;
+  user: { name: string; email: string; image?: string };
   navProjects: { _id: string; name: string }[];
   unreadCount: number;
   mobileOpen: boolean;
@@ -54,6 +57,8 @@ function useCrumbs(
 
 export default function TopBar({
   workspaceSlug,
+  workspaceName,
+  user,
   navProjects,
   unreadCount,
   mobileOpen,
@@ -64,7 +69,9 @@ export default function TopBar({
   const crumbs = useCrumbs(workspaceSlug, navProjects);
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/85 px-3 backdrop-blur-md md:rounded-t-2xl md:px-4">
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b bg-background/80 px-3 backdrop-blur-xl md:rounded-t-2xl md:px-4">
+      <UserMenu workspaceSlug={workspaceSlug} user={user} />
+      <span aria-hidden className="mx-1 h-6 w-px bg-border" />
       <button
         type="button"
         onClick={onOpenMobile}
@@ -72,7 +79,7 @@ export default function TopBar({
         aria-expanded={mobileOpen}
         className={`${ICON_BUTTON} md:hidden`}
       >
-        <Menu className="size-4" aria-hidden />
+        <Menu className="size-[18px]" aria-hidden />
       </button>
       <button
         type="button"
@@ -80,24 +87,31 @@ export default function TopBar({
         aria-label="Toggle sidebar"
         className={`${ICON_BUTTON} max-md:hidden`}
       >
-        <PanelLeft className="size-4" aria-hidden />
+        <PanelLeft className="size-[18px]" aria-hidden />
       </button>
-      <span aria-hidden className="h-5 w-px bg-border max-md:hidden" />
 
       <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
-        <ol className="flex items-center gap-1.5 px-1 text-sm">
+        <ol className="flex items-center gap-2 px-1 text-sm">
+          <li className="truncate text-muted-foreground max-lg:hidden">
+            <Link
+              href={`/${workspaceSlug}/dashboard`}
+              className="hover:text-foreground"
+            >
+              {workspaceName}
+            </Link>
+          </li>
           {crumbs.map((crumb, index) => (
-            <li key={crumb.href} className="flex min-w-0 items-center gap-1.5">
-              {index > 0 && (
-                <ChevronRight
-                  className="size-3.5 shrink-0 text-muted-foreground"
-                  aria-hidden
-                />
-              )}
+            <li key={crumb.href} className="flex min-w-0 items-center gap-2">
+              <span
+                aria-hidden
+                className={`text-muted-foreground/50 ${index === 0 ? "max-lg:hidden" : ""}`}
+              >
+                /
+              </span>
               <Link
                 href={crumb.href}
                 aria-current={index === crumbs.length - 1 ? "page" : undefined}
-                className="truncate text-muted-foreground hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground"
+                className="truncate text-muted-foreground hover:text-foreground aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
               >
                 {crumb.label}
               </Link>
@@ -109,11 +123,13 @@ export default function TopBar({
       <button
         type="button"
         onClick={onSearch}
-        className="flex h-9 w-56 items-center gap-2 rounded-lg border bg-muted/50 px-3 text-sm text-muted-foreground transition-colors hover:border-ring/50 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring max-md:hidden lg:w-72"
+        className="flex h-10 w-56 items-center gap-2.5 rounded-xl border bg-muted/60 px-3.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring max-md:hidden lg:w-80"
       >
         <Search className="size-4" aria-hidden />
-        <span className="flex-1 text-left">Search</span>
-        <kbd className="rounded border bg-background px-1.5 py-0.5 font-sans text-[11px]">
+        <span className="flex-1 truncate text-left">
+          Search tasks and projects
+        </span>
+        <kbd className="rounded-md border bg-background px-1.5 py-0.5 font-sans text-[11px] max-lg:hidden">
           Ctrl K
         </kbd>
       </button>
@@ -124,7 +140,7 @@ export default function TopBar({
         data-tour="mobile-search"
         className={`${ICON_BUTTON} md:hidden`}
       >
-        <Search className="size-4" aria-hidden />
+        <Search className="size-[18px]" aria-hidden />
       </button>
       <Link
         href={`/${workspaceSlug}/notifications`}
@@ -133,11 +149,11 @@ export default function TopBar({
             ? `Notifications, ${unreadCount} unread`
             : "Notifications"
         }
-        className={ICON_BUTTON}
+        className={`${ICON_BUTTON} md:size-10 md:rounded-xl md:border`}
       >
-        <Bell className="size-4" aria-hidden />
+        <Bell className="size-[18px]" aria-hidden />
         {unreadCount > 0 && (
-          <span className="absolute top-2 right-2 size-2 rounded-full bg-primary ring-2 ring-background" />
+          <span className="absolute top-2 right-2.5 size-2 rounded-full bg-red-500 ring-2 ring-background" />
         )}
       </Link>
     </header>

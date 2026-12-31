@@ -129,7 +129,7 @@ export default function WorkspaceShell({
         workspaceName={workspaceName}
         isCollapsed={isCollapsed}
         onNavigate={closeMobileMenu}
-        user={user}
+        onExpand={() => setIsCollapsed(false)}
         workspaces={workspaces}
         navProjects={navProjects}
         unreadCount={unreadCount}
@@ -143,12 +143,14 @@ export default function WorkspaceShell({
       <div
         className={cn(
           "min-w-0 transition-[margin] duration-300 ease-in-out md:py-2 md:pr-2",
-          isCollapsed ? "md:ml-16" : "md:ml-60",
+          isCollapsed ? "md:ml-18" : "md:ml-68",
         )}
       >
         <div className="min-h-screen bg-background md:min-h-[calc(100vh-1rem)] md:rounded-2xl md:border md:shadow-[0_1px_3px_rgb(35_26_49/0.06)]">
           <TopBar
             workspaceSlug={workspaceSlug}
+            workspaceName={workspaceName}
+            user={user}
             navProjects={navProjects}
             unreadCount={unreadCount}
             mobileOpen={mobileOpen}

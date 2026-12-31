@@ -4,38 +4,54 @@ import { useState } from "react";
 import Link from "next/link";
 import { signOut } from "next-auth/react";
 import { useTheme } from "next-themes";
-import { ChevronsUpDown, LogOut, Monitor, Moon, Sun, User } from "lucide-react";
+import { Menu } from "@base-ui/react/menu";
+import { LogOut, User } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import UserAvatar from "@/components/shared/user-avatar";
-import { cn } from "@/lib/utils";
+
+const LIGHT = { page: "#f4f4f5", bar: "#ffffff", line: "#d4d4d8" };
+const DARK = { page: "#1c1c1c", bar: "#2a2a2a", line: "#474747" };
 
 const THEMES = [
-  { value: "light", label: "Light", icon: Sun },
-  { value: "dark", label: "Dark", icon: Moon },
-  { value: "system", label: "System", icon: Monitor },
+  { value: "light", label: "Light", left: LIGHT, right: LIGHT },
+  { value: "dark", label: "Dark", left: DARK, right: DARK },
+  { value: "system", label: "System", left: LIGHT, right: DARK },
 ];
+
+function Half({ colors }: { colors: typeof LIGHT }) {
+  return (
+    <span
+      className="flex flex-1 flex-col gap-1 p-1.5"
+      style={{ backgroundColor: colors.page }}
+    >
+      <span
+        className="h-2 rounded-sm"
+        style={{ backgroundColor: colors.bar }}
+      />
+      <span
+        className="h-1 w-3/4 rounded-full"
+        style={{ backgroundColor: colors.line }}
+      />
+      <span
+        className="h-1 w-1/2 rounded-full"
+        style={{ backgroundColor: colors.line }}
+      />
+    </span>
+  );
+}
 
 interface UserMenuProps {
   workspaceSlug: string;
   user: { name: string; email: string; image?: string };
-  isCollapsed: boolean;
-  onNavigate?: () => void;
 }
 
-export default function UserMenu({
-  workspaceSlug,
-  user,
-  isCollapsed,
-  onNavigate,
-}: UserMenuProps) {
+export default function UserMenu({ workspaceSlug, user }: UserMenuProps) {
   const { theme, setTheme } = useTheme();
   const [isLeaving, setIsLeaving] = useState(false);
 
@@ -43,59 +59,65 @@ export default function UserMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={`Account menu for ${user.name}`}
-        className={cn(
-          "flex w-full items-center rounded-xl text-left transition-colors outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-sidebar-accent",
-          isCollapsed ? "justify-center p-1.5" : "gap-3 p-2",
-        )}
+        className="shrink-0 rounded-full ring-2 ring-transparent transition-shadow outline-none hover:ring-border focus-visible:ring-ring data-popup-open:ring-ring"
       >
-        <UserAvatar name={user.name} image={user.image} size={32} decorative />
-        {!isCollapsed && (
-          <>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium">
-                {user.name}
-              </span>
-              <span className="block truncate text-xs text-muted-foreground">
-                {user.email}
-              </span>
-            </span>
-            <ChevronsUpDown
-              className="size-4 shrink-0 text-muted-foreground"
-              aria-hidden
-            />
-          </>
-        )}
+        <UserAvatar name={user.name} image={user.image} size={34} decorative />
       </DropdownMenuTrigger>
-      <DropdownMenuContent
-        side="top"
-        align="start"
-        sideOffset={8}
-        className="w-60 p-1.5"
-      >
+      <DropdownMenuContent align="start" sideOffset={10} className="w-72 p-1.5">
+        <div className="flex items-center gap-3 px-2 py-2.5">
+          <UserAvatar
+            name={user.name}
+            image={user.image}
+            size={40}
+            decorative
+          />
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold">{user.name}</p>
+            <p className="truncate text-xs text-muted-foreground">
+              {user.email}
+            </p>
+          </div>
+        </div>
+        <DropdownMenuSeparator />
         <DropdownMenuItem
           render={<Link href={`/${workspaceSlug}/settings/profile`} />}
-          onClick={onNavigate}
           className="cursor-pointer py-2"
         >
           <User aria-hidden />
           Profile settings
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuRadioGroup
+
+        <p className="px-2 pt-1 pb-2 text-xs font-medium text-muted-foreground">
+          Theme
+        </p>
+        <Menu.RadioGroup
+          aria-label="Theme"
           value={theme ?? "system"}
           onValueChange={(value) => setTheme(value as string)}
+          className="grid grid-cols-3 gap-2 px-1 pb-1"
         >
-          {THEMES.map(({ value, label, icon: Icon }) => (
-            <DropdownMenuRadioItem
+          {THEMES.map(({ value, label, left, right }) => (
+            <Menu.RadioItem
               key={value}
               value={value}
-              className="cursor-pointer py-2"
+              aria-label={`${label} theme`}
+              className="group/theme cursor-pointer rounded-xl border p-1 text-center outline-none data-checked:border-foreground data-highlighted:bg-accent"
             >
-              <Icon aria-hidden />
-              {label} theme
-            </DropdownMenuRadioItem>
+              <span
+                aria-hidden
+                className="flex h-12 overflow-hidden rounded-lg"
+              >
+                <Half colors={left} />
+                <Half colors={right} />
+              </span>
+              <span className="mt-1.5 block pb-0.5 text-xs text-muted-foreground group-data-checked/theme:font-medium group-data-checked/theme:text-foreground">
+                {label}
+              </span>
+            </Menu.RadioItem>
           ))}
-        </DropdownMenuRadioGroup>
+        </Menu.RadioGroup>
+
         <DropdownMenuSeparator />
         <DropdownMenuItem
           variant="destructive"

@@ -11,10 +11,10 @@ const PRIORITY_COLORS: Record<string, string> = {
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  todo: "bg-slate-100 text-slate-700",
-  "in-progress": "bg-blue-100 text-blue-700",
-  "in-review": "bg-purple-100 text-purple-700",
-  done: "bg-green-100 text-green-700",
+  todo: "bg-slate-100 text-slate-700 dark:bg-slate-500/15 dark:text-slate-300",
+  "in-progress": "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300",
+  "in-review": "bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300",
+  done: "bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-300",
 };
 
 interface MyTasksProps {

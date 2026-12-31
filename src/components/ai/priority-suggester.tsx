@@ -14,10 +14,10 @@ interface PrioritySuggesterProps {
 }
 
 const PRIORITY_COLORS: Record<string, string> = {
-  low: "text-slate-600 bg-slate-100",
-  medium: "text-blue-600 bg-blue-100",
-  high: "text-orange-600 bg-orange-100",
-  urgent: "text-red-600 bg-red-100",
+  low: "text-slate-600 bg-slate-100 dark:bg-slate-500/15 dark:text-slate-300",
+  medium: "text-blue-600 bg-blue-100 dark:bg-blue-500/15 dark:text-blue-300",
+  high: "text-orange-600 bg-orange-100 dark:bg-orange-500/15 dark:text-orange-300",
+  urgent: "text-red-600 bg-red-100 dark:bg-red-500/15 dark:text-red-300",
 };
 
 export default function PrioritySuggester({
