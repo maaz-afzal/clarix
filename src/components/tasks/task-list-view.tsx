@@ -15,9 +15,12 @@ import {
 import {
   updateTask,
   deleteTask,
+  restoreTask,
   bulkUpdateTasks,
   bulkDeleteTasks,
+  bulkRestoreTasks,
 } from "@/actions/task";
+import { showUndoToast } from "@/lib/undo-toast";
 import { deleteTaskFilter } from "@/actions/saved-filter";
 import { callAction } from "@/lib/call-action";
 import type { TaskItem, SavedFilterItem } from "@/lib/dal/task";
@@ -225,7 +228,12 @@ export default function TaskListView({
   }
 
   function handleDelete(taskId: string) {
-    if (!confirm("Are you sure you want to delete this task?")) return;
+    if (
+      !confirm(
+        "Move this task to Trash? You can restore it from Trash later.",
+      )
+    )
+      return;
 
     const deletedTask = optimisticTasksWithDelete.find((t) => t._id === taskId);
 
@@ -236,7 +244,17 @@ export default function TaskListView({
         toast.error(result.error ?? "Failed to delete task");
         if (deletedTask) setOptimisticDelete({ taskId, task: deletedTask });
       } else {
-        toast.success("Task deleted successfully");
+        showUndoToast("Task moved to Trash", async () => {
+          const undo = await callAction(() =>
+            restoreTask(workspaceSlug, taskId),
+          );
+          if (!undo.success) {
+            toast.error(undo.error ?? "Failed to restore task");
+            return;
+          }
+          toast.success("Task restored");
+          router.refresh();
+        });
         router.refresh();
       }
     });
@@ -270,7 +288,7 @@ export default function TaskListView({
 
     if (
       !confirm(
-        `Are you sure you want to delete ${taskIds.length} task${taskIds.length === 1 ? "" : "s"}? This cannot be undone.`,
+        `Move ${taskIds.length} task${taskIds.length === 1 ? "" : "s"} to Trash? You can restore them from Trash later.`,
       )
     )
       return;
@@ -283,8 +301,19 @@ export default function TaskListView({
         toast.error(result.error ?? "Failed to delete tasks");
         return;
       }
-      toast.success(
-        `Deleted ${taskIds.length} task${taskIds.length === 1 ? "" : "s"}`,
+      showUndoToast(
+        `Moved ${taskIds.length} task${taskIds.length === 1 ? "" : "s"} to Trash`,
+        async () => {
+          const undo = await callAction(() =>
+            bulkRestoreTasks(workspaceSlug, { taskIds }),
+          );
+          if (!undo.success) {
+            toast.error(undo.error ?? "Failed to restore tasks");
+            return;
+          }
+          toast.success("Tasks restored");
+          router.refresh();
+        },
       );
       clearSelection();
       router.refresh();

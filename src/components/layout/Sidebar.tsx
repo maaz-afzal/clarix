@@ -8,6 +8,7 @@ import {
   ListTodo,
   FolderKanban,
   History,
+  Trash2,
   Bell,
   Search,
   Settings,
@@ -185,6 +186,13 @@ export default function Sidebar({
             label="Activity"
             icon={History}
             isActive={pathname.startsWith(`${base}/activity`)}
+          />
+          <NavLink
+            {...shared}
+            href={`${base}/trash`}
+            label="Trash"
+            icon={Trash2}
+            isActive={pathname.startsWith(`${base}/trash`)}
           />
         </div>
 

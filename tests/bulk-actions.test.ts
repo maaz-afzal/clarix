@@ -259,7 +259,7 @@ describe("bulkUpdateTasks", () => {
 });
 
 describe("bulkDeleteTasks", () => {
-  it("deletes tasks and their related data for an admin", async () => {
+  it("moves tasks to Trash and keeps their related data for an admin", async () => {
     const { alice, project } = await seed();
     actAs(alice);
 
@@ -277,10 +277,12 @@ describe("bulkDeleteTasks", () => {
     });
 
     expect(result.success).toBe(true);
-    expect(
-      await Task.countDocuments({ _id: { $in: [taskA._id, taskB._id] } }),
-    ).toBe(0);
-    expect(await Comment.countDocuments({ taskId: taskA._id })).toBe(0);
+    const trashed = await Task.find({
+      _id: { $in: [taskA._id, taskB._id] },
+    }).lean();
+    expect(trashed).toHaveLength(2);
+    expect(trashed.every((task) => task.deletedAt instanceof Date)).toBe(true);
+    expect(await Comment.countDocuments({ taskId: taskA._id })).toBe(1);
   });
 
   it("rejects members", async () => {

@@ -13,13 +13,13 @@ export function isObjectIdString(value: unknown): value is string {
 export async function findTaskInWorkspace(taskId: string, workspaceId: string) {
   if (!isObjectIdString(taskId)) return null;
   await connectDB();
-  return Task.findOne({ _id: taskId, workspaceId }).lean();
+  return Task.findOne({ _id: taskId, workspaceId, deletedAt: null }).lean();
 }
 
 export async function findProjectInWorkspace(projectId: string, workspaceId: string) {
   if (!isObjectIdString(projectId)) return null;
   await connectDB();
-  return Project.findOne({ _id: projectId, workspaceId }).lean();
+  return Project.findOne({ _id: projectId, workspaceId, deletedAt: null }).lean();
 }
 
 export async function findCommentInWorkspace(commentId: string, workspaceId: string) {
@@ -43,7 +43,7 @@ export async function validateAssignee(params: {
 }): Promise<string | null> {
   const { userId, role, workspaceId, assigneeId } = params;
 
-  if (!assigneeId) return null; // unassign
+  if (!assigneeId) return null;
 
   if (!isObjectIdString(assigneeId)) return "Invalid assignee";
 

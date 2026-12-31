@@ -27,6 +27,7 @@ export async function checkDueDateReminders(
 
     const candidates = await Task.find({
       workspaceId: workspaceObjectId,
+      deletedAt: null,
       status: { $ne: "done" },
       assigneeId: { $ne: null },
       dueDate: { $ne: null, $lte: dueSoonCutoff },

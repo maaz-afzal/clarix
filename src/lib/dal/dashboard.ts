@@ -58,11 +58,12 @@ export async function getDashboardStats(
 
     const [totalProjects, totalTasks, completedTasks, overdueTasks] =
       await Promise.all([
-        Project.countDocuments({ workspaceId, status: "active" }),
-        Task.countDocuments({ workspaceId }),
-        Task.countDocuments({ workspaceId, status: "done" }),
+        Project.countDocuments({ workspaceId, status: "active", deletedAt: null }),
+        Task.countDocuments({ workspaceId, deletedAt: null }),
+        Task.countDocuments({ workspaceId, status: "done", deletedAt: null }),
         Task.countDocuments({
           workspaceId,
+          deletedAt: null,
           status: { $ne: "done" },
           dueDate: { $lt: now },
         }),
@@ -84,6 +85,7 @@ export async function getProjectsProgress(
     const projects = await Project.find({
       workspaceId,
       status: "active",
+      deletedAt: null,
     })
       .select("name color")
       .limit(6)
@@ -94,7 +96,7 @@ export async function getProjectsProgress(
     const projectIds = projects.map((p) => p._id);
 
     const taskStats = await Task.aggregate([
-      { $match: { projectId: { $in: projectIds } } },
+      { $match: { projectId: { $in: projectIds }, deletedAt: null } },
       {
         $group: {
           _id: "$projectId",
@@ -144,6 +146,7 @@ export async function getOverdueTasks(
 
     const tasks = await Task.find({
       workspaceId,
+      deletedAt: null,
       status: { $ne: "done" },
       dueDate: { $lt: new Date() },
     })
@@ -158,7 +161,10 @@ export async function getOverdueTasks(
     if (tasks.length === 0) return [];
 
     const projectIds = [...new Set(tasks.map((t) => t.projectId))];
-    const projects = await Project.find({ _id: { $in: projectIds } })
+    const projects = await Project.find({
+      _id: { $in: projectIds },
+      deletedAt: null,
+    })
       .select("name")
       .lean();
 
@@ -201,7 +207,32 @@ export async function getRecentActivity(
   try {
     await connectDB();
 
-    const activities = await Activity.find({ workspaceId })
+    const workspaceObjectId = new mongoose.Types.ObjectId(workspaceId);
+
+    const [deletedProjects, deletedTasks] = await Promise.all([
+      Project.find({
+        workspaceId: workspaceObjectId,
+        deletedAt: { $ne: null },
+      })
+        .select("_id")
+        .lean(),
+      Task.find({
+        workspaceId: workspaceObjectId,
+        deletedAt: { $ne: null },
+      })
+        .select("_id")
+        .lean(),
+    ]);
+
+    const query: Record<string, unknown> = { workspaceId: workspaceObjectId };
+    if (deletedProjects.length > 0) {
+      query.projectId = { $nin: deletedProjects.map((p) => p._id) };
+    }
+    if (deletedTasks.length > 0) {
+      query.taskId = { $nin: deletedTasks.map((t) => t._id) };
+    }
+
+    const activities = await Activity.find(query)
       .populate<{
         userId: { name: string; image?: string };
       }>("userId", "name image")
@@ -215,7 +246,10 @@ export async function getRecentActivity(
       .map((a) => a.projectId)
       .filter((id): id is mongoose.Types.ObjectId => id != null);
 
-    const projects = await Project.find({ _id: { $in: projectIds } })
+    const projects = await Project.find({
+      _id: { $in: projectIds },
+      deletedAt: null,
+    })
       .select("name")
       .lean();
 
@@ -256,6 +290,7 @@ export async function getMyTasks(
 
     const tasks = await Task.find({
       workspaceId,
+      deletedAt: null,
       assigneeId: new mongoose.Types.ObjectId(userId),
       status: { $ne: "done" },
     })
@@ -271,7 +306,10 @@ export async function getMyTasks(
         tasks.map((t) => t.projectId.toString()).filter((id): id is string => !!id)
       ),
     ];
-    const projects = await Project.find({ _id: { $in: projectIds } })
+    const projects = await Project.find({
+      _id: { $in: projectIds },
+      deletedAt: null,
+    })
       .select("name")
       .lean();
 

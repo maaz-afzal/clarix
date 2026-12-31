@@ -14,8 +14,10 @@ import {
 } from "lucide-react";
 import type { DraggableAttributes } from "@dnd-kit/core";
 import toast from "react-hot-toast";
+import { useRouter } from "next/navigation";
 import { cn, formatDate, isTaskBlocked } from "@/lib/utils";
-import { deleteTask } from "@/actions/task";
+import { deleteTask, restoreTask } from "@/actions/task";
+import { showUndoToast } from "@/lib/undo-toast";
 import type { TaskItem } from "@/lib/dal/task";
 import UserAvatar from "@/components/shared/user-avatar";
 
@@ -45,6 +47,7 @@ export default function TaskCard({
   dragAttributes,
   dragListeners,
 }: TaskCardProps) {
+  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
@@ -58,12 +61,29 @@ export default function TaskCard({
 
   function handleDelete() {
     setMenuOpen(false);
-    if (!confirm("Are you sure you want to delete this task?")) return;
+    if (
+      !confirm(
+        "Move this task to Trash? You can restore it from Trash later.",
+      )
+    )
+      return;
 
     startTransition(async () => {
       const result = await deleteTask(workspaceSlug, task._id);
-      if (!result.success) toast.error(result.error || "Failed to delete task");
-      else toast.success("Task deleted successfully!");
+      if (!result.success) {
+        toast.error(result.error || "Failed to delete task");
+        return;
+      }
+      showUndoToast("Task moved to Trash", async () => {
+        const undo = await restoreTask(workspaceSlug, task._id);
+        if (!undo.success) {
+          toast.error(undo.error || "Failed to restore task");
+          return;
+        }
+        toast.success("Task restored");
+        router.refresh();
+      });
+      router.refresh();
     });
   }
 

@@ -21,7 +21,7 @@ export async function getLabelsByWorkspace(
     const [labels, taskCounts] = await Promise.all([
       Label.find({ workspaceId: workspaceObjectId }).sort({ name: 1 }).lean(),
       Task.aggregate([
-        { $match: { workspaceId: workspaceObjectId } },
+        { $match: { workspaceId: workspaceObjectId, deletedAt: null } },
         { $unwind: "$labels" },
         { $group: { _id: "$labels", count: { $sum: 1 } } },
       ]),

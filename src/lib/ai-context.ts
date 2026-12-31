@@ -50,7 +50,10 @@ export async function getWorkspaceAIContext(
 
   const projectNameById = new Map(projects.map((p) => [p._id, p.name]));
 
-  const taskDocs = await Task.find({ workspaceId: workspaceObjectId })
+  const taskDocs = await Task.find({
+    workspaceId: workspaceObjectId,
+    deletedAt: null,
+  })
     .sort({ updatedAt: -1 })
     .limit(COPILOT_TASK_LIMIT)
     .select("title status priority dueDate assigneeId projectId")
@@ -70,14 +73,15 @@ export async function getWorkspaceAIContext(
   }));
 
   const [totalTasks, overdueTasks, statusAgg] = await Promise.all([
-    Task.countDocuments({ workspaceId: workspaceObjectId }),
+    Task.countDocuments({ workspaceId: workspaceObjectId, deletedAt: null }),
     Task.countDocuments({
       workspaceId: workspaceObjectId,
+      deletedAt: null,
       status: { $ne: "done" },
       dueDate: { $lt: new Date() },
     }),
     Task.aggregate([
-      { $match: { workspaceId: workspaceObjectId } },
+      { $match: { workspaceId: workspaceObjectId, deletedAt: null } },
       { $group: { _id: "$status", count: { $sum: 1 } } },
     ]),
   ]);

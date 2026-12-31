@@ -96,11 +96,13 @@ function toTaskItem(task: LeanTaskDoc): TaskItem {
           image: task.assigneeId.image,
         }
       : undefined,
-    blockedBy: (task.blockedBy ?? []).map((dep) => ({
-      _id: dep._id.toString(),
-      title: dep.title,
-      status: dep.status,
-    })),
+    blockedBy: (task.blockedBy ?? [])
+      .filter((dep): dep is PopulatedDependency => Boolean(dep?._id))
+      .map((dep) => ({
+        _id: dep._id.toString(),
+        title: dep.title,
+        status: dep.status,
+      })),
     labels: (task.labels ?? []).map((label) => ({
       _id: label._id.toString(),
       name: label.name,
@@ -146,6 +148,7 @@ export async function getTasksByProject(
 
     const query: Record<string, unknown> = {
       projectId: new mongoose.Types.ObjectId(projectId),
+      deletedAt: null,
     };
 
     if (filters?.status) query.status = filters.status;
@@ -163,7 +166,7 @@ export async function getTasksByProject(
       }>("assigneeId", "name image")
       .populate<{
         blockedBy: PopulatedDependency[];
-      }>("blockedBy", "title status")
+      }>({ path: "blockedBy", match: { deletedAt: null }, select: "title status" })
       .populate<{
         labels: PopulatedLabel[];
       }>("labels", "name color")
@@ -184,15 +187,17 @@ export async function getTasksByWorkspace(
 
     const tasks = await Task.find({
       workspaceId: new mongoose.Types.ObjectId(workspaceId),
+      deletedAt: null,
     })
       .populate<{ assigneeId: PopulatedAssignee | null }>(
         "assigneeId",
         "name image",
       )
-      .populate<{ blockedBy: PopulatedDependency[] }>(
-        "blockedBy",
-        "title status",
-      )
+      .populate<{ blockedBy: PopulatedDependency[] }>({
+        path: "blockedBy",
+        match: { deletedAt: null },
+        select: "title status",
+      })
       .populate<{ labels: PopulatedLabel[] }>("labels", "name color")
       .sort({ projectId: 1, position: 1 })
       .lean();
@@ -227,15 +232,17 @@ export async function getMyTasksForWorkspace(
     const tasks = await Task.find({
       workspaceId: workspaceObjectId,
       assigneeId: new mongoose.Types.ObjectId(userId),
+      deletedAt: null,
     })
       .populate<{ assigneeId: PopulatedAssignee | null }>(
         "assigneeId",
         "name image",
       )
-      .populate<{ blockedBy: PopulatedDependency[] }>(
-        "blockedBy",
-        "title status",
-      )
+      .populate<{ blockedBy: PopulatedDependency[] }>({
+        path: "blockedBy",
+        match: { deletedAt: null },
+        select: "title status",
+      })
       .populate<{ labels: PopulatedLabel[] }>("labels", "name color")
       .sort({ dueDate: 1, createdAt: -1 })
       .lean();
@@ -250,6 +257,7 @@ export async function getMyTasksForWorkspace(
         $in: projectIds.map((id) => new mongoose.Types.ObjectId(id)),
       },
       workspaceId: workspaceObjectId,
+      deletedAt: null,
     })
       .select("name color")
       .lean();
@@ -290,7 +298,7 @@ export async function getTaskStatsByWorkspace(
     const [statusStats, priorityStats] = await Promise.all([
       Task.aggregate([
         {
-          $match: { workspaceId: workspaceObjectId },
+          $match: { workspaceId: workspaceObjectId, deletedAt: null },
         },
         {
           $group: {
@@ -302,7 +310,7 @@ export async function getTaskStatsByWorkspace(
 
       Task.aggregate([
         {
-          $match: { workspaceId: workspaceObjectId },
+          $match: { workspaceId: workspaceObjectId, deletedAt: null },
         },
         {
           $group: {
@@ -358,13 +366,13 @@ export const getTaskById = cache(
     try {
       await connectDB();
 
-      const task = await Task.findById(taskId)
+      const task = await Task.findOne({ _id: taskId, deletedAt: null })
         .populate<{
           assigneeId: PopulatedAssignee | null;
         }>("assigneeId", "name image")
         .populate<{
           blockedBy: PopulatedDependency[];
-        }>("blockedBy", "title status")
+        }>({ path: "blockedBy", match: { deletedAt: null }, select: "title status" })
         .populate<{
           labels: PopulatedLabel[];
         }>("labels", "name color")

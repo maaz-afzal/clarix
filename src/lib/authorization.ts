@@ -98,7 +98,7 @@ export async function verifyTaskAccess(
     throw new Error("NOT_FOUND");
   }
 
-  const task = await Task.findById(taskId);
+  const task = await Task.findOne({ _id: taskId, deletedAt: null });
 
   if (!task || task.workspaceId.toString() !== membership.workspaceId) {
     throw new Error("NOT_FOUND");

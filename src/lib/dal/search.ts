@@ -57,6 +57,7 @@ export async function searchWorkspace(
               { description: { $regex: prefixRegex } },
             ],
             workspaceId: workspaceObjectId,
+            deletedAt: null,
           })
             .select("title description status priority projectId dueDate")
             .limit(10)
@@ -72,6 +73,7 @@ export async function searchWorkspace(
               { description: { $regex: prefixRegex } },
             ],
             workspaceId: workspaceObjectId,
+            deletedAt: null,
           })
             .select("name description color status")
             .limit(5)
@@ -87,7 +89,10 @@ export async function searchWorkspace(
 
     if (tasks.length > 0) {
       const projectIds = [...new Set(tasks.map((t) => t.projectId))];
-      const taskProjects = await Project.find({ _id: { $in: projectIds } })
+      const taskProjects = await Project.find({
+        _id: { $in: projectIds },
+        deletedAt: null,
+      })
         .select("name")
         .lean();
 
@@ -120,6 +125,7 @@ export async function searchWorkspace(
           $match: {
             workspaceId: workspaceObjectId,
             projectId: { $in: projectIds },
+            deletedAt: null,
           },
         },
         {
@@ -173,6 +179,7 @@ async function searchFallback(
         ? Promise.resolve([])
         : Task.find({
             workspaceId: workspaceObjectId,
+            deletedAt: null,
             $or: [{ title: regex }, { description: regex }],
           })
             .select("title description status priority projectId dueDate")
@@ -183,6 +190,7 @@ async function searchFallback(
         ? Promise.resolve([])
         : Project.find({
             workspaceId: workspaceObjectId,
+            deletedAt: null,
             $or: [{ name: regex }, { description: regex }],
           })
             .select("name description color status")
@@ -197,6 +205,7 @@ async function searchFallback(
         $match: {
           workspaceId: workspaceObjectId,
           projectId: { $in: projectIds },
+          deletedAt: null,
         },
       },
       {
@@ -216,7 +225,10 @@ async function searchFallback(
     );
 
     const taskProjectIds = [...new Set(tasks.map((t) => t.projectId))];
-    const taskProjects = await Project.find({ _id: { $in: taskProjectIds } })
+    const taskProjects = await Project.find({
+      _id: { $in: taskProjectIds },
+      deletedAt: null,
+    })
       .select("name")
       .lean();
 

@@ -150,7 +150,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid task" }, { status: 400 });
     }
 
-    const task = await Task.findById(taskId).lean();
+    const task = await Task.findOne({
+      _id: taskId,
+      workspaceId: workspace._id,
+      deletedAt: null,
+    }).lean();
     if (!task || task.workspaceId.toString() !== workspace._id.toString()) {
       return NextResponse.json(
         { error: "Task not found or you don't have access" },

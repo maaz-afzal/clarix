@@ -30,7 +30,10 @@ export async function spawnNextRecurrence(
 
     await connectDB();
 
-    const parent = await Task.findById(parentTaskId).lean();
+    const parent = await Task.findOne({
+      _id: parentTaskId,
+      deletedAt: null,
+    }).lean();
     if (!parent || !parent.recurrence || !parent.dueDate) return;
 
     const existingChild = await Task.exists({
@@ -46,6 +49,7 @@ export async function spawnNextRecurrence(
     const lastTask = await Task.findOne({
       projectId: parent.projectId,
       status: "todo",
+      deletedAt: null,
     })
       .sort({ position: -1 })
       .lean();

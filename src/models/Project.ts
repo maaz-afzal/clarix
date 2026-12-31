@@ -8,6 +8,7 @@ export interface IProject extends Document {
   color: string;
   status: "active" | "archived";
   createdBy: mongoose.Types.ObjectId;
+  deletedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -44,6 +45,10 @@ const ProjectSchema = new Schema<IProject>(
       ref: "User",
       required: true,
     },
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,
@@ -52,9 +57,17 @@ const ProjectSchema = new Schema<IProject>(
 
 ProjectSchema.index({ workspaceId: 1, status: 1 });
 ProjectSchema.index({ workspaceId: 1, createdAt: -1 });
+ProjectSchema.index({ workspaceId: 1, deletedAt: 1 });
 ProjectSchema.index({ name: "text", description: "text" });
 
+const MODEL_NAME = "Project";
+
+if (process.env.NODE_ENV !== "production" && mongoose.models[MODEL_NAME]) {
+  mongoose.deleteModel(MODEL_NAME);
+}
+
 const Project: Model<IProject> =
-  mongoose.models.Project || mongoose.model<IProject>("Project", ProjectSchema);
+  mongoose.models[MODEL_NAME] ||
+  mongoose.model<IProject>(MODEL_NAME, ProjectSchema);
 
 export default Project;

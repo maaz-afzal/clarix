@@ -22,7 +22,9 @@ export async function getProjectsByWorkspace(
 ): Promise<ProjectWithStats[]> {
   await connectDB();
 
-  const query = status ? { workspaceId, status } : { workspaceId };
+  const query = status
+    ? { workspaceId, status, deletedAt: null }
+    : { workspaceId, deletedAt: null };
 
   const projects = await Project.find(query).sort({ createdAt: -1 }).lean();
 
@@ -31,7 +33,7 @@ export async function getProjectsByWorkspace(
   const projectIds = projects.map((p) => p._id);
 
   const taskStats = await Task.aggregate([
-    { $match: { projectId: { $in: projectIds } } },
+    { $match: { projectId: { $in: projectIds }, deletedAt: null } },
     {
       $group: {
         _id: "$projectId",
@@ -75,7 +77,7 @@ export const getProjectById = cache(async (projectId: string) => {
   try {
     await connectDB();
 
-    const project = await Project.findById(projectId).lean();
+    const project = await Project.findOne({ _id: projectId, deletedAt: null }).lean();
     if (!project) return null;
 
     return {
@@ -103,6 +105,7 @@ export async function getProjectsForNav(
     const projects = await Project.find({
       workspaceId,
       status: "active",
+      deletedAt: null,
     })
       .select("name color")
       .sort({ name: 1 })

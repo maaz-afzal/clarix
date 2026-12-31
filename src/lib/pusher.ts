@@ -51,7 +51,10 @@ export async function isAuthorizedForChannel(
 
     await connectDB();
 
-    const project = await Project.findById(projectId)
+    const project = await Project.findOne({
+      _id: projectId,
+      deletedAt: null,
+    })
       .select("workspaceId")
       .lean();
     if (!project) return false;

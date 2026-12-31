@@ -32,6 +32,7 @@ export async function getProjectAnalytics(
     const base = {
       projectId: new mongoose.Types.ObjectId(projectId),
       workspaceId: new mongoose.Types.ObjectId(workspaceId),
+      deletedAt: null,
     };
 
     const since = new Date();

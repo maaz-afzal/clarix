@@ -19,6 +19,8 @@ export interface ITask extends Document {
   recurrenceOf?: mongoose.Types.ObjectId;
   blockedBy: mongoose.Types.ObjectId[];
   labels: mongoose.Types.ObjectId[];
+  deletedAt?: Date | null;
+  deletedWithProject?: mongoose.Types.ObjectId | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -97,6 +99,15 @@ const TaskSchema = new Schema<ITask>(
         ref: "Label",
       },
     ],
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
+    deletedWithProject: {
+      type: Schema.Types.ObjectId,
+      ref: "Project",
+      default: null,
+    },
   },
   {
     timestamps: true,
@@ -110,8 +121,16 @@ TaskSchema.index({ workspaceId: 1, dueDate: 1 });
 TaskSchema.index({ projectId: 1, completedAt: 1 });
 TaskSchema.index({ title: "text", description: "text" });
 TaskSchema.index({ recurrenceOf: 1 }, { sparse: true });
+TaskSchema.index({ workspaceId: 1, deletedAt: 1 });
+TaskSchema.index({ projectId: 1, deletedAt: 1 });
+
+const MODEL_NAME = "Task";
+
+if (process.env.NODE_ENV !== "production" && mongoose.models[MODEL_NAME]) {
+  mongoose.deleteModel(MODEL_NAME);
+}
 
 const Task: Model<ITask> =
-  mongoose.models.Task || mongoose.model<ITask>("Task", TaskSchema);
+  mongoose.models[MODEL_NAME] || mongoose.model<ITask>(MODEL_NAME, TaskSchema);
 
 export default Task;

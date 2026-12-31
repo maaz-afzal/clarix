@@ -50,13 +50,17 @@ export async function saveProjectTemplate(
       const project = await Project.findOne({
         _id: new mongoose.Types.ObjectId(projectId),
         workspaceId: new mongoose.Types.ObjectId(membership.workspaceId),
+        deletedAt: null,
       }).lean();
 
       if (!project) {
         return { success: false, error: "Project not found or access denied" };
       }
 
-      const tasks = await Task.find({ projectId: project._id })
+      const tasks = await Task.find({
+        projectId: project._id,
+        deletedAt: null,
+      })
         .select("title description priority position dueDate")
         .sort({ position: 1 })
         .lean();

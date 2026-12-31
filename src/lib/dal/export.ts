@@ -137,6 +137,7 @@ async function getOverdueCountsByProject(
     {
       $match: {
         workspaceId: new mongoose.Types.ObjectId(workspaceId),
+        deletedAt: null,
         status: { $ne: "done" },
         dueDate: { $lt: new Date() },
       },

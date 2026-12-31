@@ -3,6 +3,8 @@ import {
   addTaskDependency,
   removeTaskDependency,
   deleteTask,
+  restoreTask,
+  permanentlyDeleteTask,
 } from "@/actions/task";
 import { getTasksByProject, getTaskById } from "@/lib/dal/task";
 import {
@@ -257,7 +259,7 @@ describe("removeTaskDependency", () => {
 });
 
 describe("task deletion with dependencies", () => {
-  it("cleans up blockedBy references when a depended-on task is deleted", async () => {
+  it("preserves blockedBy references and hides them while the dependency is in Trash", async () => {
     const { alice, project } = await seed();
     actAs(alice);
 
@@ -269,8 +271,43 @@ describe("task deletion with dependencies", () => {
     const result = await deleteTask("ws-a", taskB._id.toString());
     expect(result.success).toBe(true);
 
+    const stored = await Task.findById(taskA._id).lean();
+    expect(stored?.blockedBy ?? []).toHaveLength(1);
+
+    const tasks = await getTasksByProject(project._id.toString());
+    expect(tasks.map((t) => t._id)).toEqual([taskA._id.toString()]);
+    expect(tasks[0].blockedBy).toEqual([]);
+
+    const restored = await restoreTask("ws-a", taskB._id.toString());
+    expect(restored.success).toBe(true);
+
+    const tasksAfterRestore = await getTasksByProject(project._id.toString());
+    const restoredA = tasksAfterRestore.find(
+      (t) => t._id === taskA._id.toString(),
+    );
+    expect(restoredA?.blockedBy).toHaveLength(1);
+    expect(restoredA?.blockedBy[0]._id).toBe(taskB._id.toString());
+  });
+
+  it("cleans up blockedBy references when a trashed task is permanently deleted", async () => {
+    const { alice, project } = await seed();
+    actAs(alice);
+
+    const taskA = await makeTask(project, alice, { title: "Task A" });
+    const taskB = await makeTask(project, alice, { title: "Task B" });
+
+    await addTaskDependency("ws-a", taskA._id.toString(), taskB._id.toString());
+    await deleteTask("ws-a", taskB._id.toString());
+
+    const result = await permanentlyDeleteTask(
+      "ws-a",
+      taskB._id.toString(),
+    );
+    expect(result.success).toBe(true);
+
     const updated = await Task.findById(taskA._id).lean();
     expect(updated?.blockedBy ?? []).toHaveLength(0);
+    expect(await Task.exists({ _id: taskB._id })).toBeNull();
   });
 });
 

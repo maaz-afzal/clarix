@@ -16,8 +16,8 @@ export async function getOnboardingSummary(workspaceId: string) {
       status: "pending",
       expiresAt: { $gt: new Date() },
     }),
-    Project.countDocuments({ workspaceId }),
-    Task.countDocuments({ workspaceId }),
+    Project.countDocuments({ workspaceId, deletedAt: null }),
+    Task.countDocuments({ workspaceId, deletedAt: null }),
   ]);
 
   if (!workspace) return null;

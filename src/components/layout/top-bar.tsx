@@ -10,6 +10,7 @@ const TITLES: Record<string, string> = {
   "my-tasks": "My Tasks",
   projects: "Projects",
   activity: "Activity",
+  trash: "Trash",
   search: "Search",
   notifications: "Notifications",
   settings: "Settings",

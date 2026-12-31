@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react";
 import { MoreHorizontal, Pencil, Archive, Trash2, RotateCcw, Copy } from "lucide-react";
 import { archiveProject, deleteProject, restoreProject } from "@/actions/project";
-import { notifyResult } from "@/lib/notify";
+import { notify, notifyResult } from "@/lib/notify";
+import { showUndoToast } from "@/lib/undo-toast";
 import EditProjectDialog from "./edit-project-dialog";
 import SaveTemplateDialog from "./save-template-dialog";
 import {
@@ -48,9 +49,22 @@ export default function ProjectCardActions({
   }
 
   function handleDelete() {
-    if (!confirm(`"${project.name}" and all its tasks will be permanently deleted. Continue?`)) return;
+    if (
+      !confirm(
+        `Move "${project.name}" and its tasks to Trash? You can restore them from Trash later.`,
+      )
+    )
+      return;
     startTransition(async () => {
-      notifyResult(await deleteProject(workspaceSlug, project._id), "Project deleted");
+      const result = await deleteProject(workspaceSlug, project._id);
+      if (!result.success) {
+        notify.error(result.error ?? "Failed to delete project");
+        return;
+      }
+      showUndoToast(`Moved "${project.name}" to Trash`, async () => {
+        const undo = await restoreProject(workspaceSlug, project._id);
+        notifyResult(undo, "Project restored");
+      });
     });
   }
 

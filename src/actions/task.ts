@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import connectDB from "@/lib/db";
 import Task from "@/models/Task";
+import Project from "@/models/Project";
 import Label from "@/models/Label";
 import Activity from "@/models/Activity";
 import User from "@/models/User";
@@ -46,10 +47,12 @@ interface TaskActionResult {
 const MAX_DEPENDENCIES = 20;
 
 function revalidateProject(workspaceSlug: string, projectId: string) {
+  revalidatePath(`/${workspaceSlug}/projects`);
   revalidatePath(`/${workspaceSlug}/projects/${projectId}`, "layout");
   revalidatePath(`/${workspaceSlug}/dashboard`);
   revalidatePath(`/${workspaceSlug}/my-tasks`);
   revalidatePath(`/${workspaceSlug}/activity`);
+  revalidatePath(`/${workspaceSlug}/trash`);
 }
 
 export async function createTask(
@@ -91,6 +94,7 @@ export async function createTask(
       const lastTask = await Task.findOne({
         projectId: new mongoose.Types.ObjectId(projectId),
         status: result.data.status,
+        deletedAt: null,
       })
         .sort({ position: -1 })
         .lean();
@@ -336,16 +340,137 @@ export async function deleteTask(
     const { task } = await verifyTaskAccess(taskId, workspaceSlug, "delete");
 
     try {
-      await deleteTasksWithRelated({
-        _id: task._id,
-        workspaceId: task.workspaceId,
-      });
+      await connectDB();
+
+      const deletedAt = new Date();
+
+      await Task.updateOne(
+        { _id: task._id, workspaceId: task.workspaceId },
+        { $set: { deletedAt, deletedWithProject: null } },
+      );
+
       revalidateProject(workspaceSlug, task.projectId.toString());
       scheduleProjectBroadcast(task.projectId.toString());
       return { success: true };
     } catch (error) {
       console.error("Task delete error:", error);
       return { success: false, error: "Failed to delete task" };
+    }
+  });
+}
+
+export async function restoreTask(
+  workspaceSlug: string,
+  taskId: string,
+): Promise<TaskActionResult> {
+  return safeAction(async () => {
+    const { membership } = await verifyPermission(workspaceSlug, "task_delete");
+
+    if (!mongoose.isValidObjectId(taskId)) {
+      return { success: false, error: "Task not found in Trash" };
+    }
+
+    try {
+      await connectDB();
+
+      const workspaceObjectId = new mongoose.Types.ObjectId(
+        membership.workspaceId,
+      );
+
+      const task = await Task.findOne({
+        _id: new mongoose.Types.ObjectId(taskId),
+        workspaceId: workspaceObjectId,
+        deletedAt: { $ne: null },
+      });
+
+      if (!task) {
+        return { success: false, error: "Task not found in Trash" };
+      }
+
+      const project = await Project.findOne({
+        _id: task.projectId,
+        workspaceId: workspaceObjectId,
+      });
+
+      if (!project) {
+        return {
+          success: false,
+          error: "The task's project no longer exists",
+        };
+      }
+
+      if (project.deletedAt) {
+        await Project.updateOne(
+          { _id: project._id, workspaceId: workspaceObjectId },
+          { $set: { deletedAt: null, status: "active" } },
+        );
+
+        await Task.updateMany(
+          {
+            projectId: project._id,
+            workspaceId: workspaceObjectId,
+            deletedWithProject: project._id,
+          },
+          { $set: { deletedAt: null, deletedWithProject: null } },
+        );
+      }
+
+      await Task.updateOne(
+        { _id: task._id, workspaceId: workspaceObjectId },
+        { $set: { deletedAt: null, deletedWithProject: null } },
+      );
+
+      revalidateProject(workspaceSlug, task.projectId.toString());
+      scheduleProjectBroadcast(task.projectId.toString());
+      return { success: true };
+    } catch (error) {
+      console.error("Task restore error:", error);
+      return { success: false, error: "Failed to restore task" };
+    }
+  });
+}
+
+export async function permanentlyDeleteTask(
+  workspaceSlug: string,
+  taskId: string,
+): Promise<TaskActionResult> {
+  return safeAction(async () => {
+    const { membership } = await verifyPermission(workspaceSlug, "task_delete");
+
+    if (!mongoose.isValidObjectId(taskId)) {
+      return { success: false, error: "Task not found in Trash" };
+    }
+
+    try {
+      await connectDB();
+
+      const workspaceObjectId = new mongoose.Types.ObjectId(
+        membership.workspaceId,
+      );
+
+      const task = await Task.findOne({
+        _id: new mongoose.Types.ObjectId(taskId),
+        workspaceId: workspaceObjectId,
+        deletedAt: { $ne: null },
+      })
+        .select("_id projectId workspaceId")
+        .lean();
+
+      if (!task) {
+        return { success: false, error: "Task not found in Trash" };
+      }
+
+      await deleteTasksWithRelated({
+        _id: task._id,
+        workspaceId: workspaceObjectId,
+      });
+
+      revalidateProject(workspaceSlug, task.projectId.toString());
+      scheduleProjectBroadcast(task.projectId.toString());
+      return { success: true };
+    } catch (error) {
+      console.error("Task permanent delete error:", error);
+      return { success: false, error: "Failed to permanently delete task" };
     }
   });
 }
@@ -374,6 +499,7 @@ export async function updateTaskPositions(
       const existing = await Task.find({
         _id: { $in: cleaned.map((u) => u.taskId) },
         workspaceId: new mongoose.Types.ObjectId(membership.workspaceId),
+        deletedAt: null,
       })
         .select("completedAt status createdBy assigneeId projectId recurrence")
         .lean();
@@ -493,7 +619,10 @@ export async function addTaskDependency(
         };
       }
 
-      const projectTasks = await Task.find({ projectId: task.projectId })
+      const projectTasks = await Task.find({
+        projectId: task.projectId,
+        deletedAt: null,
+      })
         .select("blockedBy")
         .lean();
 
@@ -632,6 +761,7 @@ export async function bulkUpdateTasks(
       const tasks = await Task.find({
         _id: { $in: uniqueIds },
         workspaceId: new mongoose.Types.ObjectId(membership.workspaceId),
+        deletedAt: null,
       })
         .select(
           "title status completedAt assigneeId projectId workspaceId createdBy recurrence",
@@ -749,6 +879,7 @@ export async function bulkDeleteTasks(
       const tasks = await Task.find({
         _id: { $in: uniqueIds },
         workspaceId: new mongoose.Types.ObjectId(membership.workspaceId),
+        deletedAt: null,
       })
         .select("_id projectId")
         .lean();
@@ -757,10 +888,13 @@ export async function bulkDeleteTasks(
         return { success: false, error: "One or more tasks were not found" };
       }
 
-      await deleteTasksWithRelated({
-        _id: { $in: tasks.map((t) => t._id) },
-        workspaceId: membership.workspaceId,
-      });
+      const taskIds = tasks.map((t) => t._id);
+      const deletedAt = new Date();
+
+      await Task.updateMany(
+        { _id: { $in: taskIds }, workspaceId: membership.workspaceId },
+        { $set: { deletedAt, deletedWithProject: null } },
+      );
 
       const projectIds = new Set(tasks.map((t) => t.projectId.toString()));
       for (const projectId of projectIds) {
@@ -772,6 +906,165 @@ export async function bulkDeleteTasks(
     } catch (error) {
       console.error("Bulk task delete error:", error);
       return { success: false, error: "Could not delete tasks" };
+    }
+  });
+}
+
+async function restoreTasksInternal(
+  workspaceSlug: string,
+  taskIds: string[],
+): Promise<TaskActionResult> {
+  const { membership } = await verifyPermission(workspaceSlug, "task_delete");
+
+  const uniqueIds = [...new Set(taskIds)];
+
+  try {
+    await connectDB();
+
+    const workspaceObjectId = new mongoose.Types.ObjectId(
+      membership.workspaceId,
+    );
+
+    const tasks = await Task.find({
+      _id: { $in: uniqueIds },
+      workspaceId: workspaceObjectId,
+      deletedAt: { $ne: null },
+    })
+      .select("_id projectId")
+      .lean();
+
+    if (tasks.length !== uniqueIds.length) {
+      return {
+        success: false,
+        error: "One or more tasks were not found in Trash",
+      };
+    }
+
+    const projectIds = [...new Set(tasks.map((t) => t.projectId.toString()))];
+
+    const projects = await Project.find({
+      _id: { $in: projectIds },
+      workspaceId: workspaceObjectId,
+    })
+      .select("_id deletedAt")
+      .lean();
+
+    if (projects.length !== projectIds.length) {
+      return {
+        success: false,
+        error: "One or more projects no longer exist",
+      };
+    }
+
+    const deletedProjectIds = projects
+      .filter((p) => p.deletedAt)
+      .map((p) => p._id);
+
+    if (deletedProjectIds.length > 0) {
+      await Project.updateMany(
+        { _id: { $in: deletedProjectIds }, workspaceId: workspaceObjectId },
+        { $set: { deletedAt: null, status: "active" } },
+      );
+
+      await Task.updateMany(
+        {
+          projectId: { $in: deletedProjectIds },
+          workspaceId: workspaceObjectId,
+          deletedWithProject: { $in: deletedProjectIds },
+        },
+        { $set: { deletedAt: null, deletedWithProject: null } },
+      );
+    }
+
+    await Task.updateMany(
+      { _id: { $in: uniqueIds }, workspaceId: workspaceObjectId },
+      { $set: { deletedAt: null, deletedWithProject: null } },
+    );
+
+    for (const projectId of projectIds) {
+      revalidateProject(workspaceSlug, projectId);
+      scheduleProjectBroadcast(projectId);
+    }
+
+    return { success: true };
+  } catch (error) {
+    console.error("Task restore error:", error);
+    return { success: false, error: "Could not restore tasks" };
+  }
+}
+
+export async function bulkRestoreTasks(
+  workspaceSlug: string,
+  data: BulkDeleteTasksInput,
+): Promise<TaskActionResult> {
+  return safeAction(async () => {
+    const result = bulkDeleteTasksSchema.safeParse(data);
+    if (!result.success) {
+      return { success: false, error: result.error.issues[0].message };
+    }
+
+    return restoreTasksInternal(workspaceSlug, result.data.taskIds);
+  });
+}
+
+export async function restoreTasks(
+  workspaceSlug: string,
+  data: BulkDeleteTasksInput,
+): Promise<TaskActionResult> {
+  return bulkRestoreTasks(workspaceSlug, data);
+}
+
+export async function permanentlyDeleteTasks(
+  workspaceSlug: string,
+  data: BulkDeleteTasksInput,
+): Promise<TaskActionResult> {
+  return safeAction(async () => {
+    const { membership } = await verifyPermission(workspaceSlug, "task_delete");
+
+    const result = bulkDeleteTasksSchema.safeParse(data);
+    if (!result.success) {
+      return { success: false, error: result.error.issues[0].message };
+    }
+
+    const uniqueIds = [...new Set(result.data.taskIds)];
+
+    try {
+      await connectDB();
+
+      const workspaceObjectId = new mongoose.Types.ObjectId(
+        membership.workspaceId,
+      );
+
+      const tasks = await Task.find({
+        _id: { $in: uniqueIds },
+        workspaceId: workspaceObjectId,
+        deletedAt: { $ne: null },
+      })
+        .select("_id projectId")
+        .lean();
+
+      if (tasks.length !== uniqueIds.length) {
+        return {
+          success: false,
+          error: "One or more tasks were not found in Trash",
+        };
+      }
+
+      await deleteTasksWithRelated({
+        _id: { $in: tasks.map((t) => t._id) },
+        workspaceId: workspaceObjectId,
+      });
+
+      const projectIds = new Set(tasks.map((t) => t.projectId.toString()));
+      for (const projectId of projectIds) {
+        revalidateProject(workspaceSlug, projectId);
+        scheduleProjectBroadcast(projectId);
+      }
+
+      return { success: true };
+    } catch (error) {
+      console.error("Bulk permanent task delete error:", error);
+      return { success: false, error: "Could not permanently delete tasks" };
     }
   });
 }

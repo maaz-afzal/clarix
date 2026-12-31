@@ -4,6 +4,7 @@ import { addComment, deleteComment } from "@/actions/comment";
 import {
   createTask,
   deleteTask,
+  permanentlyDeleteTask,
   updateTask,
   updateTaskPositions,
 } from "@/actions/task";
@@ -23,7 +24,6 @@ import {
   Task,
 } from "./helpers";
 
-// Workspace A: alice (owner), amy (member). Workspace B: bob (owner).
 async function seed() {
   const alice = await makeUser("Alice");
   const amy = await makeUser("Amy");
@@ -44,7 +44,18 @@ async function seed() {
     content: "private to B",
   });
 
-  return { alice, amy, bob, wsA, wsB, projectA, projectB, taskA, taskB, commentB };
+  return {
+    alice,
+    amy,
+    bob,
+    wsA,
+    wsB,
+    projectA,
+    projectB,
+    taskA,
+    taskB,
+    commentB,
+  };
 }
 
 let s: Awaited<ReturnType<typeof seed>>;
@@ -98,7 +109,10 @@ describe("comments stay inside their workspace", () => {
     actAs(s.amy);
     const result = await deleteComment("ws-a", comment._id.toString());
 
-    expect(result).toEqual({ success: false, error: "You are not the owner of this comment" });
+    expect(result).toEqual({
+      success: false,
+      error: "You are not the owner of this comment",
+    });
     expect(await Comment.exists({ _id: comment._id })).not.toBeNull();
   });
 });
@@ -129,7 +143,10 @@ describe("createTask validates its project and assignee", () => {
     const result = await createTask("ws-a", s.projectA._id.toString(), {
       title: "x",
     });
-    expect(result).toEqual({ success: false, error: "This project is archived" });
+    expect(result).toEqual({
+      success: false,
+      error: "This project is archived",
+    });
   });
 
   it("a member can assign only themselves", async () => {
@@ -139,7 +156,10 @@ describe("createTask validates its project and assignee", () => {
       title: "to alice",
       assigneeId: s.alice._id.toString(),
     });
-    expect(other).toEqual({ success: false, error: "You do not have permission to do this" });
+    expect(other).toEqual({
+      success: false,
+      error: "You do not have permission to do this",
+    });
 
     const self = await createTask("ws-a", s.projectA._id.toString(), {
       title: "to me",
@@ -177,7 +197,10 @@ describe("updateTask", () => {
       status: "done",
     });
 
-    expect(result).toEqual({ success: false, error: "You do not have permission to do this" });
+    expect(result).toEqual({
+      success: false,
+      error: "You do not have permission to do this",
+    });
     expect((await Task.findById(s.taskA._id))?.status).toBe("todo");
   });
 
@@ -215,32 +238,33 @@ describe("updateTask", () => {
   });
 
   it("a member cannot assign another member via updateTask", async () => {
-    // s.amy is a member, s.taskA was created by alice (owner)
-    // amy cannot assign it to anyone else
     actAs(s.amy);
     const result = await updateTask("ws-a", s.taskA._id.toString(), {
       assigneeId: s.alice._id.toString(),
     });
 
-    expect(result).toEqual({ success: false, error: "You do not have permission to do this" });
+    expect(result).toEqual({
+      success: false,
+      error: "You do not have permission to do this",
+    });
     expect((await Task.findById(s.taskA._id))?.assigneeId ?? null).toBeNull();
   });
 
   it("a member can assign themselves via updateTask if already assignee", async () => {
-    // First assign the task to amy (as owner)
     actAs(s.alice);
     await updateTask("ws-a", s.taskA._id.toString(), {
       assigneeId: s.amy._id.toString(),
     });
 
-    // Now amy can re-assign it to herself
     actAs(s.amy);
     const result = await updateTask("ws-a", s.taskA._id.toString(), {
       assigneeId: s.amy._id.toString(),
     });
 
     expect(result.success).toBe(true);
-    expect((await Task.findById(s.taskA._id))?.assigneeId?.toString()).toBe(s.amy._id.toString());
+    expect((await Task.findById(s.taskA._id))?.assigneeId?.toString()).toBe(
+      s.amy._id.toString(),
+    );
   });
 });
 
@@ -251,7 +275,10 @@ describe("updateTaskPositions applies the same status rule", () => {
       { taskId: s.taskA._id.toString(), position: 42, status: "done" },
     ]);
 
-    expect(result).toEqual({ success: false, error: "You do not have permission to do this" });
+    expect(result).toEqual({
+      success: false,
+      error: "You do not have permission to do this",
+    });
     const task = await Task.findById(s.taskA._id);
     expect(task?.status).toBe("todo");
     expect(task?.position).toBe(1000);
@@ -269,8 +296,12 @@ describe("updateTaskPositions applies the same status rule", () => {
 });
 
 describe("deleteTask", () => {
-  it("removes related comments, activity and attachments", async () => {
-    await Comment.create({ taskId: s.taskA._id, userId: s.amy._id, content: "c" });
+  it("soft deletes the task and preserves related data until permanent deletion", async () => {
+    await Comment.create({
+      taskId: s.taskA._id,
+      userId: s.amy._id,
+      content: "c",
+    });
     await Activity.create({
       workspaceId: s.wsA._id,
       projectId: s.projectA._id,
@@ -293,19 +324,33 @@ describe("deleteTask", () => {
     const result = await deleteTask("ws-a", s.taskA._id.toString());
 
     expect(result.success).toBe(true);
+    const trashed = await Task.findById(s.taskA._id).lean();
+    expect(trashed?.deletedAt).toBeInstanceOf(Date);
+    expect(await Comment.countDocuments({ taskId: s.taskA._id })).toBe(1);
+    expect(await Activity.countDocuments({ taskId: s.taskA._id })).toBe(1);
+    expect(await Attachment.countDocuments({ taskId: s.taskA._id })).toBe(1);
+    expect(deleteFile).not.toHaveBeenCalled();
+
+    const permanent = await permanentlyDeleteTask(
+      "ws-a",
+      s.taskA._id.toString(),
+    );
+    expect(permanent.success).toBe(true);
     expect(await Task.exists({ _id: s.taskA._id })).toBeNull();
     expect(await Comment.countDocuments({ taskId: s.taskA._id })).toBe(0);
     expect(await Activity.countDocuments({ taskId: s.taskA._id })).toBe(0);
     expect(await Attachment.countDocuments({ taskId: s.taskA._id })).toBe(0);
     expect(deleteFile).toHaveBeenCalled();
-    // doosre workspace ka data wahi
     expect(await Comment.exists({ _id: s.commentB._id })).not.toBeNull();
   });
 
   it("a plain member cannot delete", async () => {
     actAs(s.amy);
     const result = await deleteTask("ws-a", s.taskA._id.toString());
-    expect(result).toEqual({ success: false, error: "You do not have permission to do this" });
+    expect(result).toEqual({
+      success: false,
+      error: "You do not have permission to do this",
+    });
     expect(await Task.exists({ _id: s.taskA._id })).not.toBeNull();
   });
 

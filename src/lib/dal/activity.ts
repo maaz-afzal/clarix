@@ -1,6 +1,7 @@
 import connectDB from "@/lib/db";
 import Activity from "@/models/Activity";
 import Project from "@/models/Project";
+import Task from "@/models/Task";
 import mongoose from "mongoose";
 
 export interface WorkspaceActivityItem {
@@ -37,9 +38,8 @@ export async function getWorkspaceActivity(
   try {
     await connectDB();
 
-    const query: Record<string, unknown> = {
-      workspaceId: new mongoose.Types.ObjectId(workspaceId),
-    };
+    const workspaceObjectId = new mongoose.Types.ObjectId(workspaceId);
+    const query: Record<string, unknown> = { workspaceId: workspaceObjectId };
 
     if (options.cursor) {
       const cursorDate = new Date(options.cursor.before);
@@ -58,6 +58,28 @@ export async function getWorkspaceActivity(
           _id: { $lt: new mongoose.Types.ObjectId(options.cursor.beforeId) },
         },
       ];
+    }
+
+    const [deletedProjects, deletedTasks] = await Promise.all([
+      Project.find({
+        workspaceId: workspaceObjectId,
+        deletedAt: { $ne: null },
+      })
+        .select("_id")
+        .lean(),
+      Task.find({
+        workspaceId: workspaceObjectId,
+        deletedAt: { $ne: null },
+      })
+        .select("_id")
+        .lean(),
+    ]);
+
+    if (deletedProjects.length > 0) {
+      query.projectId = { $nin: deletedProjects.map((p) => p._id) };
+    }
+    if (deletedTasks.length > 0) {
+      query.taskId = { $nin: deletedTasks.map((t) => t._id) };
     }
 
     const activities = await Activity.find(query)
