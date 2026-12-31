@@ -36,7 +36,7 @@ Every workspace in Clarix is a fully isolated tenant — a user in Workspace A c
 - Multi-tenant workspaces with members and roles (owner / admin / member), enforced server-side
 - Email invitations (via Resend) with role-based acceptance flow, resend, expiry display, and live member-page updates
 - Role permission summaries in the invite flow and members settings — everyone sees what each role can do
-- Workspace branding color, shown in the sidebar switcher
+- Workspace branding color and logo (upload/remove, shown in the sidebar switcher), with the color as the fallback icon
 - Workspace switcher for users who belong to more than one workspace
 - Optional sample-project seeding during onboarding, so new workspaces are never empty
 - Workspace-wide activity feed with day grouping and cursor-based pagination
@@ -115,7 +115,7 @@ Every workspace in Clarix is a fully isolated tenant — a user in Workspace A c
 - **Email via Resend** — best-effort, scheduled with Next.js `after()`, HTML-escaped templates. The app degrades gracefully when no API key is configured.
 - **AI grounding** — the copilot receives a bounded, workspace-scoped snapshot (project list, most-recently-updated tasks up to a cap, members, aggregates — all with their IDs) inside its system prompt. Every AI surface is membership-checked and rate-limited.
 - **Copilot actions are confirmation-gated.** The copilot's only tool (`proposeAction`) is schema-validated and deliberately has no server-side execute logic — proposals stream to the client over a small NDJSON protocol, render as confirmation cards with server-resolved display names (so cards never show hallucinated titles), and run only after the user confirms — through the exact same permission-enforced server actions the UI uses. Deletion is excluded at the schema level.
-- **Fixed-public-id Cloudinary assets** — avatar uploads overwrite a single per-user asset (`clarix/avatars/{userId}`), so replacement never orphans files and cleanup is a no-op for non-Cloudinary (e.g., Google) images.
+- **Fixed-public-id Cloudinary assets** — avatar and workspace logo uploads overwrite a single per-user / per-workspace asset (`clarix/avatars/{userId}`, `clarix/workspace-logos/{workspaceId}`), so replacement never orphans files, and workspace deletion removes the logo asset too. Cleanup is a no-op for non-Cloudinary (e.g., Google) avatars.
 - **Rate limiting** — an in-memory limiter guards AI, copilot, search, export, upload, and activity endpoints, plus the cheap-to-abuse actions (invitations, registration, comments, password resets). Per-instance best-effort on serverless; see Future Improvements.
 
 ## Project Structure
@@ -200,7 +200,7 @@ The test suite runs against a real MongoDB instance (`mongodb-memory-server`), n
 - Permission checks for every role combination
 - Open-redirect safety on post-login callback URLs
 - Correct `resource_type` handling when deleting non-image Cloudinary attachments
-- Domain logic of the newer features: dependency cycle prevention, bulk-operation boundaries, password-reset token lifecycle (hashing, expiry, single use), password-change verification, avatar-upload validation, cursor pagination, template creation, recurring-task spawning, label assignment and cascade cleanup, invitation resend token refresh, workspace branding palette enforcement, and AI context isolation
+- Domain logic of the newer features: dependency cycle prevention, bulk-operation boundaries, password-reset token lifecycle (hashing, expiry, single use), password-change verification, avatar-upload validation, cursor pagination, template creation, recurring-task spawning, label assignment and cascade cleanup, invitation resend token refresh, workspace branding palette and logo upload/removal enforcement, and AI context isolation
 - Copilot proposal schemas — allowed action types, ID validation, and display-name resolution
 - Schema-behavior regressions — e.g., a guard against Zod `.partial()` defaults leaking into task updates
 
@@ -209,7 +209,7 @@ The test suite runs against a real MongoDB instance (`mongodb-memory-server`), n
 - Passwords hashed with bcrypt; sessions via Auth.js v5 (JWT)
 - Password reset tokens stored hashed (SHA-256), single-use, expiring after one hour; the request flow is rate-limited and returns identical responses whether or not an account exists
 - Password changes verify the current password, and reject a new password identical to the old one
-- Avatar uploads are image-only (extension, MIME type, and magic-byte checks), size-capped, and rate-limited
+- Avatar and workspace logo uploads are image-only (extension, MIME type, and magic-byte checks), size-capped, rate-limited, and restricted to workspace owners/admins
 - Every server action re-verifies the caller's workspace membership and role — the client is never trusted
 - Input validated with Zod on every mutation, server-side, regardless of client-side validation
 - Rate limiting on AI, copilot, search, export, upload, and activity endpoints, plus the invitation, registration, comment, and password-reset actions

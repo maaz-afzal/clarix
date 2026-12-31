@@ -11,6 +11,7 @@ export interface IWorkspace extends Document {
   slug: string;
   description?: string;
   color: string;
+  logo?: string | null;
   ownerId: mongoose.Types.ObjectId;
   trashRetentionDays: TrashRetentionDays;
   createdAt: Date;
@@ -44,6 +45,9 @@ const WorkspaceSchema = new Schema<IWorkspace>(
       type: String,
       default: "#6366f1",
       match: [/^#[0-9a-fA-F]{6}$/, "Valid hex color is required"],
+    },
+    logo: {
+      type: String,
     },
     ownerId: {
       type: Schema.Types.ObjectId,

@@ -43,6 +43,11 @@ vi.mock("@/lib/cloudinary", () => ({
   avatarPublicId: (userId: string) => `clarix/avatars/${userId}`,
   AVATAR_FOLDER: "clarix/avatars",
   AVATAR_SIZE: 256,
+  uploadWorkspaceLogo: vi.fn(),
+  workspaceLogoPublicId: (workspaceId: string) =>
+    `clarix/workspace-logos/${workspaceId}`,
+  WORKSPACE_LOGO_FOLDER: "clarix/workspace-logos",
+  WORKSPACE_LOGO_SIZE: 256,
   deleteFile: vi.fn().mockResolvedValue(undefined),
 }));
 

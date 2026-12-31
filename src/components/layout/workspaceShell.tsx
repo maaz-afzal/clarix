@@ -13,6 +13,8 @@ type Workspace = {
   name: string;
   slug: string;
   role: string;
+  color?: string;
+  logo?: string | null;
 };
 
 type Props = {

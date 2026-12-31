@@ -11,14 +11,10 @@ import {
   type UpdateProfileInput,
 } from "@/lib/validations/user";
 import UserAvatar from "@/components/shared/user-avatar";
-
-const ALLOWED_AVATAR_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/gif",
-  "image/webp",
-];
-const MAX_AVATAR_SIZE = 2 * 1024 * 1024;
+import {
+  ALLOWED_IMAGE_TYPES,
+  MAX_IMAGE_SIZE,
+} from "@/lib/image-validation";
 
 interface ProfileFormProps {
   user: {
@@ -71,11 +67,11 @@ export default function ProfileForm({ user }: ProfileFormProps) {
     e.target.value = "";
     if (!file) return;
 
-    if (!ALLOWED_AVATAR_TYPES.includes(file.type)) {
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
       toast.error("Only JPEG, PNG, GIF, or WebP images are allowed");
       return;
     }
-    if (file.size > MAX_AVATAR_SIZE) {
+    if (file.size > MAX_IMAGE_SIZE) {
       toast.error("Avatar image cannot exceed 2MB");
       return;
     }

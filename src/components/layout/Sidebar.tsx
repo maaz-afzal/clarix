@@ -29,6 +29,8 @@ interface SidebarProps {
     name: string;
     slug: string;
     role: string;
+    color?: string;
+    logo?: string | null;
   }[];
   navProjects: {
     _id: string;

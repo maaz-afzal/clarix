@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Check, ChevronsUpDown, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DEFAULT_WORKSPACE_COLOR } from "@/lib/validations/workspace";
+import WorkspaceLogo from "@/components/shared/workspace-logo";
 
 interface Workspace {
   _id: string;
@@ -12,6 +13,7 @@ interface Workspace {
   slug: string;
   role: string;
   color?: string;
+  logo?: string | null;
 }
 
 interface WorkspaceSwitcherProps {
@@ -24,29 +26,6 @@ interface WorkspaceSwitcherProps {
 
 const ROW =
   "flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring";
-
-function Tile({
-  name,
-  color = DEFAULT_WORKSPACE_COLOR,
-  large,
-}: {
-  name: string;
-  color?: string;
-  large?: boolean;
-}) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "flex shrink-0 items-center justify-center font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3),inset_0_-8px_12px_rgb(0_0_0/0.15)]",
-        large ? "size-10 rounded-xl text-base" : "size-7 rounded-lg text-xs",
-      )}
-      style={{ backgroundColor: color }}
-    >
-      {name[0]?.toUpperCase()}
-    </span>
-  );
-}
 
 export default function WorkspaceSwitcher({
   currentSlug,
@@ -122,7 +101,13 @@ export default function WorkspaceSwitcher({
           isCollapsed ? "justify-center p-1" : "gap-3 p-2.5 hover:bg-accent/40",
         )}
       >
-        <Tile name={workspaceName} color={color} large />
+        <WorkspaceLogo
+          name={workspaceName}
+          logo={current?.logo}
+          color={color}
+          size={40}
+          className="rounded-xl shadow-[inset_0_1px_0_rgb(255_255_255/0.3),inset_0_-8px_12px_rgb(0_0_0/0.15)]"
+        />
         {!isCollapsed && (
           <>
             <span className="min-w-0 flex-1">
@@ -171,7 +156,13 @@ export default function WorkspaceSwitcher({
                         isCurrent ? "bg-accent" : "hover:bg-accent",
                       )}
                     >
-                      <Tile name={workspace.name} color={workspace.color} />
+                      <WorkspaceLogo
+                        name={workspace.name}
+                        logo={workspace.logo}
+                        color={workspace.color}
+                        size={28}
+                        className="rounded-lg shadow-[inset_0_1px_0_rgb(255_255_255/0.3),inset_0_-8px_12px_rgb(0_0_0/0.15)]"
+                      />
                       <span className="min-w-0 flex-1 truncate font-medium">
                         {workspace.name}
                       </span>

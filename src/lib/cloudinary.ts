@@ -106,3 +106,49 @@ export async function uploadAvatar(
     uploadStream.end(buffer);
   });
 }
+
+export const WORKSPACE_LOGO_FOLDER = "clarix/workspace-logos";
+export const WORKSPACE_LOGO_SIZE = 256;
+
+export function workspaceLogoPublicId(workspaceId: string): string {
+  return `${WORKSPACE_LOGO_FOLDER}/${workspaceId}`;
+}
+
+export async function uploadWorkspaceLogo(
+  buffer: Buffer,
+  workspaceId: string,
+): Promise<UploadResult> {
+  return new Promise((resolve, reject) => {
+    const uploadStream = cloudinary.uploader.upload_stream(
+      {
+        folder: WORKSPACE_LOGO_FOLDER,
+        resource_type: "image",
+        public_id: workspaceId,
+        overwrite: true,
+        transformation: [
+          {
+            width: WORKSPACE_LOGO_SIZE,
+            height: WORKSPACE_LOGO_SIZE,
+            crop: "fill",
+            gravity: "center",
+          },
+        ],
+      },
+      (error, result) => {
+        if (error) reject(error);
+        else if (result) {
+          resolve({
+            url: result.secure_url,
+            publicId: result.public_id,
+            fileName: "workspace-logo",
+            fileSize: result.bytes,
+            format: result.format || "jpg",
+            resourceType: result.resource_type,
+          });
+        }
+      },
+    );
+
+    uploadStream.end(buffer);
+  });
+}

@@ -27,6 +27,7 @@ import ProjectTemplate from "@/models/ProjectTemplate";
 import { Types } from "mongoose";
 import { safeAction } from "@/lib/errors";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { deleteFile, workspaceLogoPublicId } from "@/lib/cloudinary";
 import {
   isWorkspaceNameTaken,
   suggestWorkspaceNames,
@@ -269,6 +270,49 @@ export async function updateWorkspace(
   });
 }
 
+export async function removeWorkspaceLogo(
+  workspaceSlug: string,
+): Promise<UpdateWorkspaceResult> {
+  return safeAction(async () => {
+    const { membership } = await verifyPermission(
+      workspaceSlug,
+      "workspace_update",
+    );
+
+    try {
+      await connectDB();
+
+      const workspace = await Workspace.findOne({ slug: workspaceSlug })
+        .select("logo")
+        .lean();
+
+      if (!workspace) {
+        return { success: false, error: "Workspace not found." };
+      }
+
+      if (workspace.logo) {
+        await deleteFile(
+          workspaceLogoPublicId(membership.workspaceId),
+          "image",
+        );
+      }
+
+      await Workspace.updateOne(
+        { _id: workspace._id },
+        { $set: { logo: null } },
+      );
+
+      revalidatePath(`/${workspaceSlug}`, "layout");
+      revalidatePath(`/${workspaceSlug}/settings`);
+
+      return { success: true };
+    } catch (error) {
+      console.error("Workspace logo removal error:", error);
+      return { success: false, error: "Failed to remove workspace logo" };
+    }
+  });
+}
+
 export async function deleteWorkspace(
   workspaceSlug: string,
 ): Promise<{ success: boolean; error?: string }> {
@@ -290,6 +334,24 @@ export async function deleteWorkspace(
 
       const workspaceObjectId = new Types.ObjectId(membership.workspaceId);
 
+      const workspace = await Workspace.findOne({ slug: workspaceSlug })
+        .select("logo")
+        .lean();
+
+      if (workspace?.logo) {
+        try {
+          await deleteFile(
+            workspaceLogoPublicId(workspaceObjectId.toString()),
+            "image",
+          );
+        } catch (error) {
+          console.error(
+            "Failed to delete workspace logo from Cloudinary:",
+            error,
+          );
+        }
+      }
+
       const tasks = await Task.find({ workspaceId: workspaceObjectId })
         .select("_id")
         .lean();
@@ -307,7 +369,6 @@ export async function deleteWorkspace(
           .lean();
 
         if (attachments.length > 0) {
-          const { deleteFile } = await import("@/lib/cloudinary");
           const cloudinaryResults = await Promise.allSettled(
             attachments.map((a) =>
               deleteFile(a.publicId, a.resourceType ?? "image"),

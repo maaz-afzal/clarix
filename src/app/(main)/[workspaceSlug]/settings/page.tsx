@@ -4,6 +4,7 @@ import { requireWorkspaceMember } from "@/lib/authorization";
 import { hasPermission, type MemberRole } from "@/lib/authorization";
 import WorkspaceSettingsForm from "@/components/settings/workspace-setting-form";
 import DangerZone from "@/components/settings/danger-zone";
+import WorkspaceLogo from "@/components/shared/workspace-logo";
 import type { WorkspaceColor } from "@/lib/validations/workspace";
 import { getTrashRetentionLabel } from "@/lib/trash-retention";
 import type { Metadata } from "next";
@@ -42,11 +43,24 @@ export default async function SettingsPage({ params }: Props) {
           name={workspace.name}
           description={workspace.description ?? ""}
           color={workspace.color as WorkspaceColor}
+          logo={workspace.logo}
           slug={workspace.slug}
           trashRetentionDays={workspace.trashRetentionDays}
         />
       ) : (
         <div className="space-y-3">
+          <div>
+            <p className="text-xs text-muted-foreground uppercase tracking-wide font-medium mb-1">
+              Logo
+            </p>
+            <WorkspaceLogo
+              name={workspace.name}
+              logo={workspace.logo}
+              color={workspace.color}
+              size={48}
+              className="rounded-xl"
+            />
+          </div>
           <div>
             <p className="text-xs text-muted-foreground uppercase tracking-wide font-medium mb-1">
               Name

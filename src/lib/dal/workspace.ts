@@ -18,6 +18,7 @@ export const getWorkspaceBySlug = cache(async (slug: string) => {
       slug: workspace.slug,
       description: workspace.description,
       color: workspace.color ?? DEFAULT_WORKSPACE_COLOR,
+      logo: workspace.logo ?? null,
       trashRetentionDays: normalizeTrashRetentionDays(
         workspace.trashRetentionDays,
       ),
@@ -72,6 +73,7 @@ export async function getWorkspacesByUser(userId: string) {
         name: string;
         slug: string;
         color?: string;
+        logo?: string | null;
       };
     }>([
       {
@@ -96,6 +98,7 @@ export async function getWorkspacesByUser(userId: string) {
           "workspace.name": 1,
           "workspace.slug": 1,
           "workspace.color": 1,
+          "workspace.logo": 1,
         },
       },
     ]);
@@ -105,6 +108,7 @@ export async function getWorkspacesByUser(userId: string) {
       name: r.workspace.name,
       slug: r.workspace.slug,
       color: r.workspace.color ?? DEFAULT_WORKSPACE_COLOR,
+      logo: r.workspace.logo ?? null,
       role: r.role ?? "member",
     }));
   } catch (error) {
