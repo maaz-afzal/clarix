@@ -51,6 +51,7 @@ Every workspace in Clarix is a fully isolated tenant — a user in Workspace A c
 - Task dependencies ("blocked by") with circular-dependency prevention
 - Recurring tasks (daily/weekly/monthly) that spawn their next instance on completion
 - Project archiving, restore, and reusable project templates
+- Trash with restore, undo, and configurable auto-purge retention (default 30 days)
 - CSV and PDF export — per project and workspace-wide
 
 **AI Assistance** (Google Gemini via the Vercel AI SDK)
@@ -176,6 +177,7 @@ Open [http://localhost:3000](http://localhost:3000).
 | `NEXT_PUBLIC_PUSHER_KEY` / `NEXT_PUBLIC_PUSHER_CLUSTER` | For real-time | Client-side Pusher config |
 | `NEXT_PUBLIC_SITE_URL` | Yes | Used for invite links, email links, sitemap, and Open Graph tags |
 | `SENTRY_AUTH_TOKEN` | Optional | For source map uploads during `next build` |
+| `CRON_SECRET` | For scheduled Trash cleanup | Bearer secret checked by `/api/cron/trash`; Vercel Cron calls it daily from `vercel.json`. Expired Trash is also purged when Trash is opened |
 
 Email and real-time integrations are optional: without their keys the app keeps working and simply skips those effects.
 

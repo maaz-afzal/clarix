@@ -1,13 +1,18 @@
 import mongoose, { Schema, Document, Model } from "mongoose";
+import {
+  DEFAULT_TRASH_RETENTION_DAYS,
+  TRASH_RETENTION_VALUES,
+  type TrashRetentionDays,
+} from "@/lib/trash-retention";
 
 export interface IWorkspace extends Document {
   _id: mongoose.Types.ObjectId;
   name: string;
   slug: string;
   description?: string;
-  // Branding: sidebar switcher mein workspace ka accent color.
   color: string;
   ownerId: mongoose.Types.ObjectId;
+  trashRetentionDays: TrashRetentionDays;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -44,6 +49,11 @@ const WorkspaceSchema = new Schema<IWorkspace>(
       type: Schema.Types.ObjectId,
       ref: "User",
       required: true,
+    },
+    trashRetentionDays: {
+      type: Number,
+      enum: [...TRASH_RETENTION_VALUES],
+      default: DEFAULT_TRASH_RETENTION_DAYS,
     },
   },
   {

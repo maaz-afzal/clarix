@@ -1,6 +1,11 @@
 import connectDB from "@/lib/db";
 import Project from "@/models/Project";
 import Task from "@/models/Task";
+import Workspace from "@/models/Workspace";
+import {
+  getTrashExpiresAt,
+  normalizeTrashRetentionDays,
+} from "@/lib/trash-retention";
 import mongoose from "mongoose";
 
 export interface TrashTaskItem {
@@ -12,6 +17,7 @@ export interface TrashTaskItem {
   projectName: string;
   projectColor: string;
   deletedAt: string;
+  expiresAt: string | null;
   deletedWithProject: boolean;
 }
 
@@ -22,6 +28,7 @@ export interface TrashProjectItem {
   color: string;
   status: string;
   deletedAt: string;
+  expiresAt: string | null;
   taskCount: number;
 }
 
@@ -42,7 +49,10 @@ export async function getTrashForWorkspace(
 
     const workspaceObjectId = new mongoose.Types.ObjectId(workspaceId);
 
-    const [tasks, projects] = await Promise.all([
+    const [workspace, tasks, projects] = await Promise.all([
+      Workspace.findOne({ _id: workspaceObjectId })
+        .select("trashRetentionDays")
+        .lean(),
       Task.find({
         workspaceId: workspaceObjectId,
         deletedAt: { $ne: null },
@@ -63,6 +73,10 @@ export async function getTrashForWorkspace(
     if (tasks.length === 0 && projects.length === 0) {
       return { tasks: [], projects: [] };
     }
+
+    const retentionDays = normalizeTrashRetentionDays(
+      workspace?.trashRetentionDays,
+    );
 
     const projectIds = [
       ...new Set([
@@ -114,6 +128,9 @@ export async function getTrashForWorkspace(
           projectName: project?.name ?? "Unknown project",
           projectColor: project?.color ?? "#6366f1",
           deletedAt: task.deletedAt!.toISOString(),
+          expiresAt:
+            getTrashExpiresAt(task.deletedAt!, retentionDays)?.toISOString() ??
+            null,
           deletedWithProject: Boolean(task.deletedWithProject),
         };
       }),
@@ -124,6 +141,9 @@ export async function getTrashForWorkspace(
         color: project.color,
         status: project.status,
         deletedAt: project.deletedAt!.toISOString(),
+        expiresAt:
+          getTrashExpiresAt(project.deletedAt!, retentionDays)?.toISOString() ??
+          null,
         taskCount: countByProject.get(project._id.toString()) ?? 0,
       })),
     };

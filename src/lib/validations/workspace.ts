@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { hasUsableSlug } from "@/lib/workspace-slug";
 import { TEMPLATE_IDS } from "@/lib/starter-templates";
+import type { TrashRetentionDays } from "@/lib/trash-retention";
 
 export const WORKSPACE_COLORS = [
   "#5e3f8f",
@@ -39,6 +40,18 @@ export const DEFAULT_WORKSPACE_COLOR = "#6366f1";
 
 export type WorkspaceColor = (typeof WORKSPACE_COLORS)[number];
 
+const trashRetentionDaysSchema = z.union(
+  [
+    z.literal(0),
+    z.literal(7),
+    z.literal(14),
+    z.literal(30),
+    z.literal(60),
+    z.literal(90),
+  ],
+  { error: "Choose a valid Trash retention period" },
+) satisfies z.ZodType<TrashRetentionDays>;
+
 export const updateWorkspaceSchema = z.object({
   name: z
     .string()
@@ -55,6 +68,7 @@ export const updateWorkspaceSchema = z.object({
   color: z
     .enum(WORKSPACE_COLORS, { message: "Valid color is required" })
     .optional(),
+  trashRetentionDays: trashRetentionDaysSchema.optional(),
 });
 
 export type UpdateWorkspaceInput = z.infer<typeof updateWorkspaceSchema>;

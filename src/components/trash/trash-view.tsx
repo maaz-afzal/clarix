@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
+  CalendarClock,
   Clock,
   FolderKanban,
   ListTodo,
@@ -22,7 +23,7 @@ import {
   restoreProject,
   permanentlyDeleteProject,
 } from "@/actions/project";
-import { emptyTrash } from "@/actions/trash";
+import { emptyTrash, restoreAllTrash } from "@/actions/trash";
 import type {
   TrashProjectItem,
   TrashTaskItem,
@@ -138,6 +139,19 @@ export default function TrashView({
     }, `task-${task._id}`);
   }
 
+  function handleRestoreAll() {
+    run(async () => {
+      const result = await callAction(() => restoreAllTrash(workspaceSlug));
+      if (!result.success) {
+        toast.error(result.error ?? "Failed to restore Trash");
+        return;
+      }
+      const total =
+        (result.restoredProjects ?? 0) + (result.restoredTasks ?? 0);
+      toast.success(`Restored ${total} item${total === 1 ? "" : "s"}`);
+    }, "restore-all");
+  }
+
   function handleEmptyTrash() {
     if (
       !confirm(
@@ -172,7 +186,16 @@ export default function TrashView({
   return (
     <div className="max-w-4xl space-y-8">
       {canManage && (
-        <div className="flex justify-end">
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleRestoreAll}
+            disabled={disabled}
+          >
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
+            {busyId === "restore-all" ? "Restoring..." : "Restore all"}
+          </Button>
           <Button
             variant="destructive"
             size="sm"
@@ -234,6 +257,18 @@ export default function TrashView({
                         <Clock className="h-3 w-3" aria-hidden="true" />
                         Deleted {formatDate(project.deletedAt)}
                       </span>
+                      {project.expiresAt && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="inline-flex items-center gap-1">
+                            <CalendarClock
+                              className="h-3 w-3"
+                              aria-hidden="true"
+                            />
+                            Expires {formatDate(project.expiresAt)}
+                          </span>
+                        </>
+                      )}
                     </p>
                   </div>
                   {canManage && (
@@ -317,6 +352,18 @@ export default function TrashView({
                         <Clock className="h-3 w-3" aria-hidden="true" />
                         Deleted {formatDate(task.deletedAt)}
                       </span>
+                      {task.expiresAt && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="inline-flex items-center gap-1">
+                            <CalendarClock
+                              className="h-3 w-3"
+                              aria-hidden="true"
+                            />
+                            Expires {formatDate(task.expiresAt)}
+                          </span>
+                        </>
+                      )}
                       {task.deletedWithProject && (
                         <>
                           <span aria-hidden="true">·</span>

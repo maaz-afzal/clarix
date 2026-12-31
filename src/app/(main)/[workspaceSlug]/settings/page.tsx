@@ -5,6 +5,7 @@ import { hasPermission, type MemberRole } from "@/lib/authorization";
 import WorkspaceSettingsForm from "@/components/settings/workspace-setting-form";
 import DangerZone from "@/components/settings/danger-zone";
 import type { WorkspaceColor } from "@/lib/validations/workspace";
+import { getTrashRetentionLabel } from "@/lib/trash-retention";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -42,6 +43,7 @@ export default async function SettingsPage({ params }: Props) {
           description={workspace.description ?? ""}
           color={workspace.color as WorkspaceColor}
           slug={workspace.slug}
+          trashRetentionDays={workspace.trashRetentionDays}
         />
       ) : (
         <div className="space-y-3">
@@ -65,6 +67,14 @@ export default async function SettingsPage({ params }: Props) {
               <p className="text-sm">{workspace.description}</p>
             </div>
           )}
+          <div>
+            <p className="text-xs text-muted-foreground uppercase tracking-wide font-medium mb-1">
+              Trash Retention
+            </p>
+            <p className="text-sm">
+              {getTrashRetentionLabel(workspace.trashRetentionDays)}
+            </p>
+          </div>
           <p className="text-xs text-muted-foreground">
             Your role is {membership.role} - you don&apos;t have permission to
             edit settings

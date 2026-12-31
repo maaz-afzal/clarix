@@ -3,6 +3,7 @@ import connectDB from "@/lib/db";
 import Workspace from "@/models/Workspace";
 import WorkspaceMember from "@/models/WorkspaceMember";
 import { DEFAULT_WORKSPACE_COLOR } from "@/lib/validations/workspace";
+import { normalizeTrashRetentionDays } from "@/lib/trash-retention";
 import mongoose from "mongoose";
 
 export const getWorkspaceBySlug = cache(async (slug: string) => {
@@ -17,6 +18,9 @@ export const getWorkspaceBySlug = cache(async (slug: string) => {
       slug: workspace.slug,
       description: workspace.description,
       color: workspace.color ?? DEFAULT_WORKSPACE_COLOR,
+      trashRetentionDays: normalizeTrashRetentionDays(
+        workspace.trashRetentionDays,
+      ),
       ownerId: workspace.ownerId.toString(),
     };
   } catch (error) {
@@ -44,6 +48,9 @@ export const getWorkspaceMembership = cache(
         workspaceId: workspace._id.toString(),
         workspaceName: workspace.name,
         workspaceSlug: workspace.slug,
+        trashRetentionDays: normalizeTrashRetentionDays(
+          workspace.trashRetentionDays,
+        ),
         userId: membership.userId.toString(),
         role: membership.role,
       };

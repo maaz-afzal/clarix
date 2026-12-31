@@ -32,6 +32,8 @@ import {
   suggestWorkspaceNames,
 } from "@/lib/dal/workspace-name";
 import { seedSampleProject } from "@/lib/sample-project";
+import { purgeExpiredTrashForWorkspace } from "@/lib/trash-purge";
+import type { TrashRetentionDays } from "@/lib/trash-retention";
 
 interface CreateWorkspaceResult {
   success: boolean;
@@ -177,14 +179,18 @@ export async function updateWorkspace(
   input: UpdateWorkspaceInput,
 ): Promise<UpdateWorkspaceResult> {
   return safeAction(async () => {
-    await verifyPermission(workspaceSlug, "workspace_update");
+    const { membership } = await verifyPermission(
+      workspaceSlug,
+      "workspace_update",
+    );
 
-    const { name, description, color } = input;
+    const { name, description, color, trashRetentionDays } = input;
 
     const result = updateWorkspaceSchema.safeParse({
       name: name !== null ? name : undefined,
       description: description !== null ? description : undefined,
       color,
+      trashRetentionDays,
     });
 
     if (!result.success) {
@@ -198,6 +204,7 @@ export async function updateWorkspace(
       name?: string;
       description?: string;
       color?: string;
+      trashRetentionDays?: TrashRetentionDays;
     } = {};
 
     if (result.data.name !== undefined) updateData.name = result.data.name;
@@ -206,6 +213,9 @@ export async function updateWorkspace(
       updateData.description = result.data.description;
 
     if (result.data.color !== undefined) updateData.color = result.data.color;
+
+    if (result.data.trashRetentionDays !== undefined)
+      updateData.trashRetentionDays = result.data.trashRetentionDays;
 
     try {
       await connectDB();
@@ -236,6 +246,11 @@ export async function updateWorkspace(
           success: false,
           error: "Workspace not found.",
         };
+      }
+
+      if (updateData.trashRetentionDays !== undefined) {
+        await purgeExpiredTrashForWorkspace(membership.workspaceId);
+        revalidatePath(`/${workspaceSlug}/trash`);
       }
 
       revalidatePath(`/${workspaceSlug}`, "layout");

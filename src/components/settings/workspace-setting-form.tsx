@@ -9,6 +9,10 @@ import {
   type UpdateWorkspaceInput,
   type WorkspaceColor,
 } from "@/lib/validations/workspace";
+import {
+  TRASH_RETENTION_OPTIONS,
+  type TrashRetentionDays,
+} from "@/lib/trash-retention";
 
 import { updateWorkspace } from "@/actions/workspace";
 import { useRouter } from "next/navigation";
@@ -20,6 +24,7 @@ type WorkspaceSettingsFormProps = {
   description: string;
   color: WorkspaceColor;
   slug: string;
+  trashRetentionDays: TrashRetentionDays;
 };
 
 export default function WorkspaceSettingsForm({
@@ -28,6 +33,7 @@ export default function WorkspaceSettingsForm({
   description,
   color,
   slug,
+  trashRetentionDays,
 }: WorkspaceSettingsFormProps) {
   const router = useRouter();
 
@@ -43,6 +49,7 @@ export default function WorkspaceSettingsForm({
       name,
       description,
       color,
+      trashRetentionDays,
     },
   });
 
@@ -137,6 +144,33 @@ export default function WorkspaceSettingsForm({
         <input type="hidden" {...register("color")} />
         <p className="text-sm text-muted-foreground">
           Shown as the workspace icon in the sidebar.
+        </p>
+      </div>
+
+      <div className="space-y-2">
+        <label htmlFor="trashRetentionDays" className="text-sm font-medium">
+          Trash Retention
+        </label>
+        <select
+          id="trashRetentionDays"
+          {...register("trashRetentionDays", { valueAsNumber: true })}
+          disabled={isSubmitting}
+          className="w-full rounded-md border px-3 py-2 bg-background disabled:opacity-50"
+        >
+          {TRASH_RETENTION_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        {errors.trashRetentionDays && (
+          <p className="text-sm text-destructive">
+            {errors.trashRetentionDays.message}
+          </p>
+        )}
+        <p className="text-sm text-muted-foreground">
+          Deleted projects and tasks are permanently removed after this period.
+          Choose Never to keep them until you empty Trash manually.
         </p>
       </div>
 
