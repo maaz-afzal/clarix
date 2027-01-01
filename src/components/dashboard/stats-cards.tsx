@@ -1,84 +1,141 @@
+import Link from "next/link";
 import {
-  FolderKanban,
-  CheckSquare,
-  TrendingUp,
   AlertCircle,
+  CheckSquare,
+  FolderKanban,
+  TrendingUp,
+  type LucideIcon,
 } from "lucide-react";
 import type { DashboardStats } from "@/lib/dal/dashboard";
+import { cn } from "@/lib/utils";
 
-interface StatsCardsProps {
-  stats: DashboardStats;
-}
-
-interface StatCardProps {
-  label: string;
-  value: number;
-  icon: React.ElementType;
-  description: string;
-  variant?: "default" | "danger";
-}
-
-function StatCard({
+function Stat({
   label,
   value,
+  hint,
   icon: Icon,
-  description,
-  variant = "default",
-}: StatCardProps) {
-  return (
-    <div
-      className={`rounded-lg border p-5 bg-card ${
-        variant === "danger" && value > 0 ? "border-destructive/40" : ""
-      }`}
+  href,
+  danger,
+  children,
+}: {
+  label: string;
+  value: number;
+  hint: string;
+  icon: LucideIcon;
+  href?: string;
+  danger?: boolean;
+  children?: React.ReactNode;
+}) {
+  const body = (
+    <>
+      <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+        <Icon className={cn("size-4", danger && "text-red-500")} aria-hidden />
+        {label}
+      </span>
+      <span className="mt-4 flex items-end justify-between gap-3">
+        <span>
+          <span
+            className={cn(
+              "block text-3xl font-semibold tracking-tight tabular-nums",
+              danger && "text-red-600 dark:text-red-400",
+            )}
+          >
+            {value}
+          </span>
+          <span className="mt-1 block text-xs text-muted-foreground">
+            {hint}
+          </span>
+        </span>
+        {children}
+      </span>
+    </>
+  );
+  const style = "block h-full bg-card p-5";
+
+  return href ? (
+    <Link
+      href={href}
+      className={cn(
+        style,
+        "transition-colors hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+      )}
     >
-      <div className="flex items-center justify-between mb-3">
-        <p className="text-sm font-medium text-muted-foreground">{label}</p>
-        <Icon
-          className={`w-4 h-4 ${
-            variant === "danger" && value > 0
-              ? "text-destructive"
-              : "text-muted-foreground"
-          }`}
-        />
-      </div>
-      <p className="text-3xl font-bold tracking-tight">{value}</p>
-      <p className="text-xs text-muted-foreground mt-1">{description}</p>
-    </div>
+      {body}
+    </Link>
+  ) : (
+    <div className={style}>{body}</div>
   );
 }
 
-export default function StatsCards({ stats }: StatsCardsProps) {
+function Ring({ percent }: { percent: number }) {
+  return (
+    <svg aria-hidden viewBox="0 0 36 36" className="size-12 -rotate-90">
+      <circle
+        cx="18"
+        cy="18"
+        r="15"
+        fill="none"
+        strokeWidth="4"
+        className="stroke-muted"
+      />
+      {percent > 0 && (
+        <circle
+          cx="18"
+          cy="18"
+          r="15"
+          fill="none"
+          strokeWidth="4"
+          strokeLinecap="round"
+          pathLength={100}
+          strokeDasharray={`${percent} 100`}
+          className="stroke-emerald-500"
+        />
+      )}
+    </svg>
+  );
+}
+
+export default function StatsCards({
+  stats,
+  workspaceSlug,
+}: {
+  stats: DashboardStats;
+  workspaceSlug: string;
+}) {
   const completionRate =
     stats.totalTasks > 0
       ? Math.round((stats.completedTasks / stats.totalTasks) * 100)
       : 0;
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <StatCard
-        label="Total Projects"
+    <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border lg:grid-cols-4">
+      <Stat
+        label="Projects"
         value={stats.totalProjects}
+        hint="Active"
         icon={FolderKanban}
-        description="Active projects"
+        href={`/${workspaceSlug}/projects`}
       />
-      <StatCard
-        label="Total Tasks"
+      <Stat
+        label="Tasks"
         value={stats.totalTasks}
+        hint="Across all projects"
         icon={CheckSquare}
-        description="Across all projects"
       />
-      <StatCard
+      <Stat
         label="Completed"
         value={stats.completedTasks}
+        hint={`${completionRate}% completion rate`}
         icon={TrendingUp}
-        description={`${completionRate}% completion rate`}
-      />
-      <StatCard
+      >
+        <Ring percent={completionRate} />
+      </Stat>
+      <Stat
         label="Overdue"
         value={stats.overdueTasks}
+        hint={stats.overdueTasks > 0 ? "Needs attention" : "All on track"}
         icon={AlertCircle}
-        description="Needs attention"
-        variant="danger"
+        danger={stats.overdueTasks > 0}
       />
     </div>
   );

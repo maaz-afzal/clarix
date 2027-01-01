@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { FolderKanban } from "lucide-react";
 import type { ProjectProgress } from "@/lib/dal/dashboard";
+import { EmptyState } from "./panel";
 
 interface ProjectProgressProps {
   projects: ProjectProgress[];
@@ -12,51 +14,49 @@ export default function ProjectProgressList({
 }: ProjectProgressProps) {
   if (projects.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground text-center py-6">
-        No active projects
-      </p>
+      <EmptyState
+        icon={FolderKanban}
+        title="No active projects"
+        text="Create a project to start tracking progress."
+      />
     );
   }
 
   return (
-    <div className="space-y-4">
+    <ul className="grid gap-px bg-border sm:grid-cols-2">
       {projects.map((project) => (
-        <Link
-          key={project._id}
-          href={`/${workspaceSlug}/projects/${project._id}`}
-          className="block group"
-        >
-          <div className="flex items-center justify-between mb-1.5">
-            <div className="flex items-center gap-2 min-w-0">
-              <div
-                className="w-2.5 h-2.5 rounded-full shrink-0"
+        <li key={project._id} className="bg-card sm:last:odd:col-span-2">
+          <Link
+            href={`/${workspaceSlug}/projects/${project._id}`}
+            className="block h-full px-5 py-4 transition-colors hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+          >
+            <span className="flex items-center gap-2.5">
+              <span
+                className="size-2.5 shrink-0 rounded-[3px]"
                 style={{ backgroundColor: project.color }}
               />
-              <span className="text-sm font-medium truncate group-hover:underline">
+              <span className="min-w-0 flex-1 truncate text-sm font-medium">
                 {project.name}
               </span>
-            </div>
-            <span className="text-xs text-muted-foreground shrink-0 ml-2">
-              {project.completed}/{project.total}
+              <span className="text-sm font-semibold tabular-nums">
+                {project.percentage}%
+              </span>
             </span>
-          </div>
-
-          {/* Progress bar */}
-          <div className="h-1.5 bg-muted rounded-full overflow-hidden">
-            <div
-              className="h-full rounded-full transition-all"
-              style={{
-                width: `${project.percentage}%`,
-                backgroundColor: project.color,
-              }}
-            />
-          </div>
-
-          <p className="text-xs text-muted-foreground mt-1">
-            {project.percentage}% complete
-          </p>
-        </Link>
+            <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-muted">
+              <span
+                className="block h-full rounded-full"
+                style={{
+                  width: `${project.percentage}%`,
+                  backgroundColor: project.color,
+                }}
+              />
+            </span>
+            <span className="mt-2 block text-xs text-muted-foreground">
+              {project.completed} of {project.total} tasks done
+            </span>
+          </Link>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }

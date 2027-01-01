@@ -16,13 +16,25 @@ import MyTasks from "@/components/dashboard/my-tasks";
 import ProductTour from "@/components/tour/product-tour";
 import { scheduleDueDateCheck } from "@/lib/reminders";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Panel } from "@/components/dashboard/panel";
+import {
+  PRIMARY_ACTION,
+  SECONDARY_ACTION,
+} from "@/components/shared/error-state";
+import { FolderKanban, ListTodo } from "lucide-react";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-async function DashboardStats({ workspaceId }: { workspaceId: string }) {
+async function DashboardStats({
+  workspaceId,
+  workspaceSlug,
+}: {
+  workspaceId: string;
+  workspaceSlug: string;
+}) {
   const stats = await getDashboardStats(workspaceId);
-  return <StatsCards stats={stats} />;
+  return <StatsCards stats={stats} workspaceSlug={workspaceSlug} />;
 }
 
 async function DashboardProjects({
@@ -68,20 +80,14 @@ async function DashboardMyTasks({
 }
 
 function StatsSkeleton() {
-  return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      {[1, 2, 3, 4].map((i) => (
-        <Skeleton key={i} className="h-28 w-full rounded-lg" />
-      ))}
-    </div>
-  );
+  return <Skeleton className="h-32 w-full rounded-2xl" />;
 }
 
 function SectionSkeleton({ rows = 3 }: { rows?: number }) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 p-5">
       {Array.from({ length: rows }).map((_, i) => (
-        <Skeleton key={i} className="h-12 w-full rounded-md" />
+        <Skeleton key={i} className="h-11 w-full rounded-lg" />
       ))}
     </div>
   );
@@ -101,74 +107,92 @@ export default async function DashboardPage({ params, searchParams }: Props) {
 
   scheduleDueDateCheck(workspaceId, workspaceSlug);
 
+  const firstName = user.name?.split(" ")[0];
+  const base = `/${workspaceSlug}`;
+
   return (
-    <div className="p-6 space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-        <p className="text-muted-foreground text-sm mt-1">
-          {workspaceName} workspace overview
-        </p>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl">
+            {firstName ? `Welcome back, ${firstName}` : "Welcome back"}
+          </h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">
+            Here is what is happening in {workspaceName}.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Link
+            href={`${base}/my-tasks`}
+            className={`${SECONDARY_ACTION} gap-2`}
+          >
+            <ListTodo className="size-4" aria-hidden />
+            My tasks
+          </Link>
+          <Link href={`${base}/projects`} className={`${PRIMARY_ACTION} gap-2`}>
+            <FolderKanban className="size-4" aria-hidden />
+            Projects
+          </Link>
+        </div>
       </div>
 
       <div data-tour="stats">
         <Suspense fallback={<StatsSkeleton />}>
-          <DashboardStats workspaceId={workspaceId} />
-        </Suspense>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Project Progress */}
-        <div className="border rounded-xl p-5 bg-card">
-          <h2 className="text-sm font-semibold mb-4">Project Progress</h2>
-          <Suspense fallback={<SectionSkeleton rows={4} />}>
-            <DashboardProjects
-              workspaceId={workspaceId}
-              workspaceSlug={workspaceSlug}
-            />
-          </Suspense>
-        </div>
-
-        {/* Overdue Tasks */}
-        <div className="border rounded-xl p-5 bg-card">
-          <h2 className="text-sm font-semibold mb-4">Overdue Tasks</h2>
-          <Suspense fallback={<SectionSkeleton rows={3} />}>
-            <DashboardOverdue
-              workspaceId={workspaceId}
-              workspaceSlug={workspaceSlug}
-            />
-          </Suspense>
-        </div>
-      </div>
-
-      {/* My Tasks */}
-      <div className="border rounded-xl p-5 bg-card" data-tour="my-tasks">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold">My Tasks</h2>
-          <Link
-            href={`/${workspaceSlug}/my-tasks`}
-            className="text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-          >
-            View all
-          </Link>
-        </div>
-        <Suspense fallback={<SectionSkeleton rows={3} />}>
-          <DashboardMyTasks
+          <DashboardStats
             workspaceId={workspaceId}
-            userId={userId}
             workspaceSlug={workspaceSlug}
           />
         </Suspense>
       </div>
 
-      {/* Activity Feed */}
-      <div className="border rounded-xl p-5 bg-card" data-tour="activity">
-        <h2 className="text-sm font-semibold mb-4">Recent Activity</h2>
-        <Suspense fallback={<SectionSkeleton rows={5} />}>
-          <DashboardActivity workspaceId={workspaceId} />
-        </Suspense>
+      <div className="grid items-start gap-6 xl:grid-cols-3">
+        <div className="min-w-0 space-y-6 xl:col-span-2">
+          <Panel
+            title="My tasks"
+            href={`${base}/my-tasks`}
+            data-tour="my-tasks"
+          >
+            <Suspense fallback={<SectionSkeleton rows={4} />}>
+              <DashboardMyTasks
+                workspaceId={workspaceId}
+                userId={userId}
+                workspaceSlug={workspaceSlug}
+              />
+            </Suspense>
+          </Panel>
+
+          <Panel title="Project progress" href={`${base}/projects`}>
+            <Suspense fallback={<SectionSkeleton rows={3} />}>
+              <DashboardProjects
+                workspaceId={workspaceId}
+                workspaceSlug={workspaceSlug}
+              />
+            </Suspense>
+          </Panel>
+        </div>
+
+        <div className="min-w-0 space-y-6">
+          <Panel title="Overdue">
+            <Suspense fallback={<SectionSkeleton rows={3} />}>
+              <DashboardOverdue
+                workspaceId={workspaceId}
+                workspaceSlug={workspaceSlug}
+              />
+            </Suspense>
+          </Panel>
+
+          <Panel
+            title="Recent activity"
+            href={`${base}/activity`}
+            data-tour="activity"
+          >
+            <Suspense fallback={<SectionSkeleton rows={5} />}>
+              <DashboardActivity workspaceId={workspaceId} />
+            </Suspense>
+          </Panel>
+        </div>
       </div>
 
-      {/* Product tour */}
       <ProductTour forceStart={tour === "1"} />
     </div>
   );
