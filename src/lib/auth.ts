@@ -64,6 +64,7 @@ const authConfig: NextAuthConfig = {
         pathname.startsWith("/register") ||
         pathname.startsWith("/forgot-password") ||
         pathname.startsWith("/reset-password") ||
+        pathname.startsWith("/invite") ||
         pathname.startsWith("/api/auth");
 
       if (isPublicRoute) return true;

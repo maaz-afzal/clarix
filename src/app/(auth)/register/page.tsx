@@ -9,7 +9,16 @@ export const metadata: Metadata = {
   description: "Create your free Clarix account",
 };
 
-export default function RegisterPage() {
+type Props = {
+  searchParams: Promise<{ callbackUrl?: string }>;
+};
+
+export default async function RegisterPage({ searchParams }: Props) {
+  const { callbackUrl } = await searchParams;
+  const loginHref = callbackUrl
+    ? `/login?callbackUrl=${encodeURIComponent(callbackUrl)}`
+    : "/login";
+
   return (
     <>
       <AuthHeading
@@ -24,7 +33,7 @@ export default function RegisterPage() {
       <p className="text-center text-sm text-muted-foreground">
         Already have an account?{" "}
         <Link
-          href="/login"
+          href={loginHref}
           className="font-semibold text-plum underline-offset-4 hover:underline"
         >
           Sign in

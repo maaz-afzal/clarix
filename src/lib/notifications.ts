@@ -2,8 +2,9 @@ import { after } from "next/server";
 import connectDB from "@/lib/db";
 import Notification from "@/models/Notification";
 import User from "@/models/User";
+import Workspace from "@/models/Workspace";
 import mongoose from "mongoose";
-import { sendNotificationEmail } from "@/lib/email";
+import { sendNotificationEmail, type EmailBranding } from "@/lib/email";
 import { broadcastNewNotification } from "@/lib/pusher";
 import { isEmailNotificationEnabled } from "@/lib/email-preferences";
 import { siteConfig } from "@/lib/site";
@@ -15,6 +16,7 @@ interface CreateNotificationInput {
   message: string;
   link?: string;
   reminderKey?: string;
+  emailHeading?: string;
 }
 
 const EMAIL_HEADINGS: Record<CreateNotificationInput["type"], string> = {
@@ -60,11 +62,14 @@ function scheduleNotificationEmail(input: CreateNotificationInput): void {
           return;
         }
 
+        const branding = await getInvitationBranding(input);
+
         await sendNotificationEmail({
           to: user.email,
-          heading: EMAIL_HEADINGS[input.type],
+          heading: input.emailHeading ?? EMAIL_HEADINGS[input.type],
           message: input.message,
           link: input.link ? `${siteConfig.url}${input.link}` : undefined,
+          branding,
         });
       } catch (error) {
         console.error("Notification email error:", error);
@@ -72,6 +77,29 @@ function scheduleNotificationEmail(input: CreateNotificationInput): void {
     });
   } catch (error) {
     console.error("Could not schedule notification email:", error);
+  }
+}
+
+async function getInvitationBranding(
+  input: CreateNotificationInput,
+): Promise<EmailBranding | undefined> {
+  if (input.type !== "invitation") return undefined;
+
+  try {
+    const workspace = await Workspace.findById(input.workspaceId)
+      .select("name color logo")
+      .lean();
+
+    if (!workspace) return undefined;
+
+    return {
+      name: workspace.name,
+      color: workspace.color,
+      logo: workspace.logo,
+    };
+  } catch (error) {
+    console.error("Could not load workspace branding for email:", error);
+    return undefined;
   }
 }
 

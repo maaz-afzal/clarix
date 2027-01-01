@@ -21,6 +21,18 @@ const PERMISSIONS = {
 
 export type Permission = keyof typeof PERMISSIONS;
 
+export const ROLE_LABELS: Record<MemberRole, string> = {
+  owner: "Owner",
+  admin: "Admin",
+  member: "Member",
+};
+
+export function roleWithArticle(role: MemberRole | string): string {
+  if (role === "owner") return "the owner";
+  if (role === "admin") return "an admin";
+  return "a member";
+}
+
 export const ROLE_SHORT_DESCRIPTION: Record<MemberRole, string> = {
   owner:
     "Full control — workspace settings, members, labels, projects, and all tasks",

@@ -49,6 +49,8 @@ export const getWorkspaceMembership = cache(
         workspaceId: workspace._id.toString(),
         workspaceName: workspace.name,
         workspaceSlug: workspace.slug,
+        workspaceColor: workspace.color ?? DEFAULT_WORKSPACE_COLOR,
+        workspaceLogo: workspace.logo ?? null,
         trashRetentionDays: normalizeTrashRetentionDays(
           workspace.trashRetentionDays,
         ),

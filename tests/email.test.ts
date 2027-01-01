@@ -52,4 +52,98 @@ describe("buildNotificationEmailHtml", () => {
     });
     expect(html).toContain("View in Clarix");
   });
+
+  it("falls back to the Clarix wordmark without workspace branding", () => {
+    const html = buildNotificationEmailHtml({
+      heading: "Heading",
+      message: "Message",
+    });
+    expect(html).toContain(">Clarix</p>");
+  });
+});
+
+describe("buildNotificationEmailHtml with workspace branding", () => {
+  const logo =
+    "https://res.cloudinary.com/demo/image/upload/clarix/workspace-logos/ws.png";
+
+  it("renders the workspace logo, name, and accent color", () => {
+    const html = buildNotificationEmailHtml({
+      heading: "You've been invited to join Acme Studio",
+      message: "Alice invited you to join Acme Studio as an admin.",
+      link: "https://clarix.app/invite/abc",
+      ctaLabel: "Accept invite",
+      branding: {
+        name: "Acme Studio",
+        logo,
+        color: "#5e3f8f",
+      },
+    });
+
+    expect(html).toContain(`src="${logo}"`);
+    expect(html).toContain("Acme Studio");
+    expect(html).toContain("background-color:#5e3f8f");
+    expect(html).toContain("Alice invited you to join Acme Studio as an admin.");
+    expect(html).toContain("Accept invite");
+    expect(html).not.toContain(">Clarix</p>");
+  });
+
+  it("renders a colored initial tile when the workspace has no logo", () => {
+    const html = buildNotificationEmailHtml({
+      heading: "Heading",
+      message: "Message",
+      branding: {
+        name: "acme studio",
+        color: "#f59e0b",
+      },
+    });
+
+    expect(html).toContain("background-color:#f59e0b");
+    expect(html).toContain(">A</td>");
+    expect(html).not.toContain("<img ");
+  });
+
+  it("escapes the workspace name and initial", () => {
+    const html = buildNotificationEmailHtml({
+      heading: "Heading",
+      message: "Message",
+      branding: {
+        name: "<script>alert(1)</script>",
+        color: "#5e3f8f",
+      },
+    });
+
+    expect(html).not.toContain("<script>");
+    expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+    expect(html).toContain(">&lt;</td>");
+  });
+
+  it("ignores non-HTTPS logos and invalid colors", () => {
+    const html = buildNotificationEmailHtml({
+      heading: "Heading",
+      message: "Message",
+      branding: {
+        name: "Acme",
+        logo: "javascript:alert(1)",
+        color: "red; background-image:url(https://evil.test/x)",
+      },
+    });
+
+    expect(html).not.toContain("<img ");
+    expect(html).not.toContain("javascript:");
+    expect(html).not.toContain("evil.test");
+    expect(html).toContain("background-color:#3b2d54");
+  });
+
+  it("uses Clarix as the fallback name for blank workspace branding", () => {
+    const html = buildNotificationEmailHtml({
+      heading: "Heading",
+      message: "Message",
+      branding: {
+        name: "   ",
+        color: "#5e3f8f",
+      },
+    });
+
+    expect(html).toContain(">Clarix</td>");
+  });
 });

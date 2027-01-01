@@ -7,6 +7,7 @@ import WorkspaceMember from "@/models/WorkspaceMember";
 import Invitation from "@/models/Invitation";
 import User from "@/models/User";
 import { verifyPermission } from "@/lib/authorization";
+import { roleWithArticle } from "@/lib/permissions";
 import {
   inviteMemberSchema,
   updateMemberRoleSchema,
@@ -109,14 +110,16 @@ export async function inviteMember(
       const inviteUrl = `${siteConfig.url}/invite/${token}`;
       const inviter = await User.findById(userId).select("name").lean();
       const inviterName = inviter?.name ?? "Someone";
+      const roleLabel = roleWithArticle(role);
 
       if (existingUser) {
         await createNotification({
           userId: existingUser._id.toString(),
           workspaceId: membership.workspaceId,
           type: "invitation",
-          message: `${inviterName} invited you to join ${membership.workspaceName}`,
+          message: `${inviterName} invited you to join ${membership.workspaceName} as ${roleLabel}.`,
           link: `/invite/${token}`,
+          emailHeading: `You've been invited to join ${membership.workspaceName}`,
         });
       } else {
         try {
@@ -124,9 +127,14 @@ export async function inviteMember(
             sendNotificationEmail({
               to: email,
               heading: `You've been invited to join ${membership.workspaceName}`,
-              message: `${inviterName} invited you to join their workspace on Clarix. Create an account to get started.`,
+              message: `${inviterName} invited you to join ${membership.workspaceName} as ${roleLabel}. Create a free account to accept the invitation.`,
               link: inviteUrl,
               ctaLabel: "Accept invite",
+              branding: {
+                name: membership.workspaceName,
+                color: membership.workspaceColor,
+                logo: membership.workspaceLogo,
+              },
             }),
           );
         } catch (error) {
@@ -342,6 +350,7 @@ export async function resendInvitation(
       const inviteUrl = `${siteConfig.url}/invite/${token}`;
       const inviter = await User.findById(userId).select("name").lean();
       const inviterName = inviter?.name ?? "Someone";
+      const roleLabel = roleWithArticle(invitation.role);
 
       const existingUser = await User.findOne({ email: invitation.email });
 
@@ -350,8 +359,9 @@ export async function resendInvitation(
           userId: existingUser._id.toString(),
           workspaceId: membership.workspaceId,
           type: "invitation",
-          message: `${inviterName} invited you to join ${membership.workspaceName}`,
+          message: `${inviterName} invited you to join ${membership.workspaceName} as ${roleLabel}.`,
           link: `/invite/${token}`,
+          emailHeading: `You've been invited to join ${membership.workspaceName}`,
         });
       } else {
         try {
@@ -359,9 +369,14 @@ export async function resendInvitation(
             sendNotificationEmail({
               to: invitation.email,
               heading: `You've been invited to join ${membership.workspaceName}`,
-              message: `${inviterName} invited you to join their workspace on Clarix. Create an account to get started.`,
+              message: `${inviterName} invited you to join ${membership.workspaceName} as ${roleLabel}. Create a free account to accept the invitation.`,
               link: inviteUrl,
               ctaLabel: "Accept invite",
+              branding: {
+                name: membership.workspaceName,
+                color: membership.workspaceColor,
+                logo: membership.workspaceLogo,
+              },
             }),
           );
         } catch (error) {
@@ -393,6 +408,17 @@ export async function acceptInvitation(token: string): Promise<{
       throw new Error("UNAUTHENTICATED");
     }
 
+    if (
+      typeof token !== "string" ||
+      token.length === 0 ||
+      token.length > 256
+    ) {
+      return {
+        success: false,
+        error: "Invitation is not valid or has expired",
+      };
+    }
+
     try {
       await connectDB();
 
@@ -401,10 +427,18 @@ export async function acceptInvitation(token: string): Promise<{
         status: { $in: ["pending", "accepted"] },
         expiresAt: { $gt: new Date() },
       }).populate<{
-        workspaceId: { _id: mongoose.Types.ObjectId; slug: string };
+        workspaceId: { _id: mongoose.Types.ObjectId; slug: string } | null;
       }>("workspaceId", "slug");
 
       if (!invitation) {
+        return {
+          success: false,
+          error: "Invitation is not valid or has expired",
+        };
+      }
+
+      const workspace = invitation.workspaceId;
+      if (!workspace || typeof workspace !== "object" || !workspace._id) {
         return {
           success: false,
           error: "Invitation is not valid or has expired",
@@ -419,20 +453,17 @@ export async function acceptInvitation(token: string): Promise<{
         };
       }
 
-      const workspace = invitation.workspaceId as {
-        _id: mongoose.Types.ObjectId;
-        slug: string;
-      };
-
       const existingMember = await WorkspaceMember.findOne({
         workspaceId: workspace._id,
         userId: new mongoose.Types.ObjectId(session.user.id),
       });
 
       if (existingMember) {
-        await Invitation.findByIdAndUpdate(invitation._id, {
-          status: "accepted",
-        });
+        if (invitation.status === "pending") {
+          await Invitation.findByIdAndUpdate(invitation._id, {
+            status: "accepted",
+          });
+        }
         scheduleWorkspaceBroadcast(workspace._id.toString());
         return { success: true, workspaceSlug: workspace.slug };
       }
@@ -444,24 +475,38 @@ export async function acceptInvitation(token: string): Promise<{
         };
       }
 
-      await WorkspaceMember.create({
-        workspaceId: workspace._id,
-        userId: new mongoose.Types.ObjectId(session.user.id),
-        role: invitation.role,
-      });
+      let joined = false;
+      try {
+        await WorkspaceMember.create({
+          workspaceId: workspace._id,
+          userId: new mongoose.Types.ObjectId(session.user.id),
+          role: invitation.role,
+        });
+        joined = true;
+      } catch (error) {
+        const duplicateKey =
+          typeof error === "object" &&
+          error !== null &&
+          "code" in error &&
+          (error as { code?: number }).code === 11000;
+
+        if (!duplicateKey) throw error;
+      }
 
       await Invitation.findByIdAndUpdate(invitation._id, {
         status: "accepted",
       });
 
-      await logActivity(
-        workspace._id.toString(),
-        undefined,
-        undefined,
-        session.user.id,
-        "member_joined",
-        { role: invitation.role },
-      );
+      if (joined) {
+        await logActivity(
+          workspace._id.toString(),
+          undefined,
+          undefined,
+          session.user.id,
+          "member_joined",
+          { role: invitation.role },
+        );
+      }
 
       scheduleWorkspaceBroadcast(workspace._id.toString());
 

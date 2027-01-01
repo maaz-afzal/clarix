@@ -34,9 +34,9 @@ Every workspace in Clarix is a fully isolated tenant — a user in Workspace A c
 
 **Workspaces & Teams**
 - Multi-tenant workspaces with members and roles (owner / admin / member), enforced server-side
-- Email invitations (via Resend) with role-based acceptance flow, resend, expiry display, and live member-page updates
+- Email invitations (via Resend) with a branded acceptance page (workspace logo, name, inviter, and role), explicit join action, account-switch handling, resend, expiry display, and live member-page updates
 - Role permission summaries in the invite flow and members settings — everyone sees what each role can do
-- Workspace branding color and logo (upload/remove, shown in the sidebar switcher), with the color as the fallback icon
+- Workspace branding color and logo (upload/remove, shown in the sidebar switcher, invite page, and invitation emails), with the color as the fallback icon
 - Workspace switcher for users who belong to more than one workspace
 - Optional sample-project seeding during onboarding, so new workspaces are never empty
 - Workspace-wide activity feed with day grouping and cursor-based pagination
@@ -200,7 +200,7 @@ The test suite runs against a real MongoDB instance (`mongodb-memory-server`), n
 - Permission checks for every role combination
 - Open-redirect safety on post-login callback URLs
 - Correct `resource_type` handling when deleting non-image Cloudinary attachments
-- Domain logic of the newer features: dependency cycle prevention, bulk-operation boundaries, password-reset token lifecycle (hashing, expiry, single use), password-change verification, avatar-upload validation, cursor pagination, template creation, recurring-task spawning, label assignment and cascade cleanup, invitation resend token refresh, workspace branding palette and logo upload/removal enforcement, and AI context isolation
+- Domain logic of the newer features: dependency cycle prevention, bulk-operation boundaries, password-reset token lifecycle (hashing, expiry, single use), password-change verification, avatar-upload validation, cursor pagination, template creation, recurring-task spawning, label assignment and cascade cleanup, invitation preview states, explicit acceptance and resend token refresh, workspace branding palette and logo upload/removal enforcement, and AI context isolation
 - Copilot proposal schemas — allowed action types, ID validation, and display-name resolution
 - Schema-behavior regressions — e.g., a guard against Zod `.partial()` defaults leaking into task updates
 
